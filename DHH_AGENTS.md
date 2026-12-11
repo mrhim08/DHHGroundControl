@@ -34,8 +34,8 @@ Blocker mở: D3 (toolchain), D5 (chưa có bộ nhận diện chính thức), T
 Tiến độ công việc trong repo này (các "Phase" của phiên làm việc, khác với bảng pha chương trình ở trên):
 
 - Phase 4 (tách thư mục dữ liệu): đã làm và đã kiểm bằng chạy thật ở chế độ test; xem mục "Dữ liệu cục bộ và cô lập". Đường dẫn chế độ thường của Phase 4 ghi thiếu hậu tố " Daily", đã sửa ở Phase 5a.
-- Phase 5a (chạy chế độ thường, 2026-12-11): đã chạy thật lần 2 sau khi chỉnh INI, các kiểm tra cô lập đạt; xem mục "Dữ liệu cục bộ và cô lập".
-- Phase 5b (MockLink): chưa làm. SITL qua WSL2: chưa làm, cần duyệt riêng.
+- Phase 5 (5a chế độ thường và 5b MockLink, 2026-12-11): đã chạy thật, các kiểm tra cô lập đạt, một số mục đạt có điều kiện; xem mục "Dữ liệu cục bộ và cô lập". Chờ duyệt.
+- SITL thật qua WSL2: chưa làm, cần duyệt riêng.
 
 ## Remote, nhánh và sync
 
@@ -128,7 +128,14 @@ Phát hiện Phase 5a: build mặc định định nghĩa `QGC_DAILY_BUILD` (`sr
   - Lần 1 (INI ghi nhầm tên): FAIL. App tạo `Documents\DHHGroundControl Daily` trong OneDrive (10 thư mục rỗng, 0 file; đã xóa theo đồng ý của người dùng) và AutoConnect UDP mở link "UDP Link (AutoConnect)" (bind lỗi "The address is protected", không có xe nối).
   - Lần 2 (INI Daily có `[General] savePath=W:/.dhh-work/p5/data` và 5 khóa `[AutoConnect]` = false): hash `DHHVSP.prefs` không đổi; `%APPDATA%\DHHRCLab`, các mẫu tên Temp và cache ngoài whitelist (`qtshadercache*`, `D3DSCache`) không đổi, không có `QGCMapCache*`; không tạo thư mục trong Documents (script báo một mục là mtime `%LOCALAPPDATA%\Temp`, do thư mục `Temp\claude` của công cụ Claude Code, không phải app); đóng bằng `CloseMainWindow`, thoát sạch, không lock hay `.mavlink`; với `--logging:Comms.LinkManager` có 0 dòng nối link.
   - Cách làm cho máy mới: chạy app một lần để nó tạo INI Daily, hoặc tạo INI đúng tên trước; đặt savePath ngoài OneDrive và tắt AutoConnect trong INI trước khi cắm thiết bị.
-  - Chưa kiểm: MockLink, SITL, AI widget trên giao diện, tile bản đồ và version check (không kiểm nội dung mạng; build Daily có thể bỏ version check, không kết luận). Hộp "Preferences" lần đầu vẫn hiện vì chưa chọn (suy ra từ `MainWindow.qml:31-33`, chưa quan sát).
+  - Hộp "Preferences" lần đầu vẫn hiện vì chưa chọn (suy ra từ `MainWindow.qml:31-33`, chưa quan sát).
+- Phase 5 S7 (chế độ thường, MockLink ArduCopter trong bản Debug, 2026-12-11, thao tác bằng computer-use; `run-normal.ps1 -WaitSeconds 540`, app thoát sạch sau 541 s):
+  - Cô lập: A1 hash `DHHVSP.prefs` không đổi; A2 đạt; A3 đạt (các mục đổi ngoài app: mtime `%LOCALAPPDATA%\Temp`, `%USERPROFILE%\.claude.json`, `%USERPROFILE%\.codex`, của các phiên Claude Code/Codex chạy song song; mã nguồn không nhắc các đường dẫn này); A4 đạt; A5 đạt (chỉ có link "ArduCopter MockLink", 3 kênh cho một link theo `MockLink.cc:535-547`, không có link AutoConnect). Hạn chế của A5: tên link chỉ lộ trong log khi ngắt hoặc lỗi (`LinkManager.cc:309` và các dòng retry), nên link còn mở lúc thoát không được đếm.
+  - Chức năng: B1 telemetry (GPS 8, pin 55%, heading) đạt; B2 bảng tham số tải đủ, chỉ xem, đạt; B3 khung Titan AI có nhãn "AI read-only" và không có nút Execute, đạt có điều kiện vì chưa có key nên chưa thấy action bị chặn trên UI; B4 đạt bằng đọc mã (`AIChatController.cc:210-223`, `:1026-1039`, `:1142-1145`, `:1496-1502`, `kReadOnly` ở `AIChatController.h:75`, CMakeCache `DHH_AI_VEHICLE_COMMANDS=OFF`); B5 không arm, không ghi tham số, đạt có điều kiện (dựa trên ảnh chụp, không có log).
+  - Cách làm: bật `showAIChatWidget` trong INI Daily. Phải bấm "Stop One MockLink" trước khi đóng app (xe đang nối thì app hỏi xác nhận khi đóng; suy ra từ `src/MainWindow/MainWindow.qml:273-318`, chưa quan sát).
+  - Mạng (soát bằng đọc mã, chưa bắt gói tin): tra firmware ArduPilot qua HTTP khi nối xe, chỉ hiển thị (`APMFirmwarePlugin.cc:1124`); tile Google qua HTTP (`GoogleMapProvider.h:43`); `QGCVersionCheck` không chạy ở bản Daily (`QGCApplication.cc:377-379`), tức app không GET `.version.txt` ở chế độ thường của build này; TitanUpdater chỉ chạy từ Help. INI có `PublicLog=true`; chưa kiểm có tự tải log lên `logs.px4.io` không.
+  - Chưa kiểm: SITL thật (WSL2), hành vi chặn action của AI trên giao diện khi có key, nội dung mạng thực tế, tải log lên `logs.px4.io`.
+- Quy tắc cho script: không bao giờ in hay sao lưu INI có key. `write-ini.ps1` dừng với lỗi (mã thoát thực tế là 1 do `Write-Error` và `$ErrorActionPreference = Stop`) nếu INI có `[AI]` hoặc khóa giống key/token/secret. Nhóm `[AI]` luôn bị chặn. INI Daily có khóa `RateKey` (giá trị `notset`) nên phải chạy với `-AllowKeys RateKey`.
 - Đặt TEMP/TMP riêng chỉ đổi thư mục Temp, không đổi AppData hay Documents.
 - Snapshot trước/sau (T5, chạy ở chế độ test): hash `DHHVSP.prefs` (dự án khác, cùng máy) không đổi; `%APPDATA%\DHHRCLab` không đổi; trong `%TEMP%` mặc định, các mẫu tên app dùng (`*.mavlink`, `qgc-*.lock`, `titan_voice_input.wav`, `qgc_translated_metadata.json`, `*_unittest_*`) không đổi, còn mtime thư mục Temp, `%LOCALAPPDATA%\cache` và `D3DSCache` có đổi (cache shader dùng chung, không rõ tiến trình nào gây ra); dữ liệu mới chỉ nằm dưới `DHHGroundControl`. Kết quả này chưa áp dụng cho chế độ thường.
 
@@ -139,6 +146,11 @@ Rủi ro còn lại (chưa xử lý, không sửa mã):
 - Chế độ thường nhặt hoặc xóa `*.mavlink` mồ côi trong Temp (`src/Comms/MAVLinkProtocol.cc:388-415`). Một số file tên cố định nằm trong Temp, ví dụ `titan_voice_input.wav` (`src/AI/AIChatController.cc:1619-1620`). Dùng TEMP riêng để tránh.
 - TitanUpdater trỏ tới repo Titan (`src/TitanUpdater/TitanUpdater.cc:30`) và có thể tải rồi chạy installer Titan. Không dùng mục Help/Update.
 - Cache shader Qt `%LOCALAPPDATA%\cache\qtshadercache-*` dùng chung cho mọi app Qt.
+
+Rủi ro bảo mật do 09 soát (chưa sửa; sửa mã cần quyết định riêng):
+
+- Trung bình: terrain đặt `VerifyNone` khi `QT_DEBUG` (`src/Terrain/Providers/TerrainQueryCopernicus.cc:90-94`). UDP AutoConnect bind AnyIPv4 (`src/Comms/UDPLink.cc:347`, `:465-472`) nên máy trong LAN giả được xe; khi dùng SITL thì nối link thủ công tới 127.0.0.1. API key lưu plaintext trong INI (`src/Settings/AISettings.cc:7-8`).
+- Thấp: camera ghép vendor/model từ MAVLink vào đường dẫn và tải URL với `VerifyNone` (`src/Camera/VehicleCameraControl.cc:116-122`, `:2240-2243`). AI gửi vị trí xe sang Anthropic mặc định (`AI.SettingsGroup.json:43`). Tham số airframe tải về không được kiểm (`APMAirframeComponentController.cc:105`, `:137`).
 
 ## Ranh giới AI
 
