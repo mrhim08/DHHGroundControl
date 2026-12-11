@@ -9,6 +9,13 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE TitanUpdater.cc TitanUpdater.h)
 
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
+# The GitHub repository ("owner/name") that updates and the Help links come from
+set(DHH_UPDATE_REPOSITORY "Titan-Dynamics/TitanGroundControl" CACHE STRING "GitHub repository updates are fetched from")
+if(NOT DHH_UPDATE_REPOSITORY MATCHES "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+    message(FATAL_ERROR "DHH_UPDATE_REPOSITORY must be owner/name, got '${DHH_UPDATE_REPOSITORY}'")
+endif()
+target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE DHH_UPDATE_REPOSITORY="${DHH_UPDATE_REPOSITORY}")
+
 qt_add_library(TitanUpdaterModule STATIC)
 
 qt_add_qml_module(

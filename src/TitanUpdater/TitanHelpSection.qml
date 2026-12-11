@@ -27,7 +27,9 @@ ColumnLayout {
         case TitanUpdater.UpToDate:
             return qsTr("Up to date. The latest is %1.").arg(TitanUpdater.latestVersion)
         case TitanUpdater.Available:
-            return qsTr("%1 is available.").arg(TitanUpdater.latestVersion)
+            return TitanUpdater.downloadBlockedReason !== ""
+                    ? qsTr("%1 is available. %2.").arg(TitanUpdater.latestVersion).arg(TitanUpdater.downloadBlockedReason)
+                    : qsTr("%1 is available.").arg(TitanUpdater.latestVersion)
         case TitanUpdater.Downloading:
             return qsTr("Downloading %1... %2%").arg(TitanUpdater.latestVersion).arg(Math.round(TitanUpdater.progress * 100))
         case TitanUpdater.ReadyToInstall:
@@ -127,7 +129,7 @@ ColumnLayout {
         Layout.maximumWidth: ScreenTools.defaultFontPixelWidth * 70
         text:               root._status()
         wrapMode:           Text.WordWrap
-        color:              root._state === TitanUpdater.Failed ? qgcPal.colorRed : qgcPal.text
+        color:              (root._state === TitanUpdater.Failed || (root._state === TitanUpdater.Available && TitanUpdater.downloadBlockedReason !== "")) ? qgcPal.colorRed : qgcPal.text
         visible:            text !== ""
     }
 
@@ -145,7 +147,7 @@ ColumnLayout {
         QGCButton {
             text:       Qt.platform.os === "android" ? qsTr("Download in Browser") : qsTr("Download")
             primary:    true
-            visible:    root._state === TitanUpdater.Available
+            visible:    root._state === TitanUpdater.Available && TitanUpdater.downloadBlockedReason === ""
             onClicked:  TitanUpdater.download()
         }
 

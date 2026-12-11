@@ -26,6 +26,7 @@ class TitanUpdater : public QObject
     Q_PROPERTY(QString latestVersion READ latestVersion NOTIFY stateChanged)
     Q_PROPERTY(QString releasePageUrl READ releasePageUrl NOTIFY stateChanged)
     Q_PROPERTY(QString errorString READ errorString NOTIFY stateChanged)
+    Q_PROPERTY(QString downloadBlockedReason READ downloadBlockedReason NOTIFY stateChanged)
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
     Q_PROPERTY(bool closesToInstall READ closesToInstall CONSTANT)
     Q_PROPERTY(QString sourceUrl READ sourceUrl CONSTANT)
@@ -55,6 +56,14 @@ public:
     /// What a release offers this platform
     struct Release
     {
+        enum AssetProblem
+        {
+            AssetUsable,
+            AssetMissing,   ///< The release has no asset named for this platform
+            AssetNoDigest,  ///< Windows only: the asset has no valid SHA-256 digest
+            AssetBadUrl,    ///< The download link is not this repository's release download
+        };
+
         QString version;   ///< The tag, or "dev <commit>" for the development build
         QString pageUrl;
         QString assetUrl;  ///< Empty when the release has nothing for this platform
@@ -62,6 +71,7 @@ public:
         qint64 assetSize = 0;
         QByteArray sha256;   ///< From the asset's digest, when GitHub gives one
         bool newer = false;  ///< Newer than the running build
+        AssetProblem assetProblem = AssetMissing;
     };
 
     explicit TitanUpdater(QObject* parent = nullptr);
@@ -80,6 +90,9 @@ public:
     QString releasePageUrl() const { return _release.pageUrl; }
 
     QString errorString() const { return _errorString; }
+
+    /// Why a newer release cannot be downloaded, empty when it can
+    QString downloadBlockedReason() const;
 
     double progress() const { return _progress; }
 
