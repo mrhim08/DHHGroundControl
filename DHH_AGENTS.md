@@ -84,7 +84,7 @@ Không cài phần mềm cấp máy (Qt, Visual Studio, CMake, NSIS) khi chưa �
 
 ## Ranh giới AI
 
-### Hiện trạng (đã kiểm trong mã)
+### Hiện trạng ở baseline, trước khi khóa (đã kiểm trong mã; số dòng là của baseline)
 
 - Chat gọi `https://api.anthropic.com/v1/messages` (`src/AI/AIChatController.cc:677`), model cố định `claude-sonnet-4-5-20250929` (`:708`). Không dùng tool use: model trả JSON `{message, actions[], confirmation_needed}` (`src/AI/AISystemPrompt.h:18-36`), parse trong `_processAIResponse` quanh `AIChatController.cc:972-1054`.
 - Mọi lệnh đi qua `_executeVehicleCommand` (`AIChatController.cc:1099`). Lệnh tới xe: arm, disarm, takeoff, emergency_stop, land, rtl, set_flight_mode, goto, fly_heading, change_altitude, set_speed, orbit, change_heading, pause/pause_mission, start_mission, goto_waypoint, set_parameter, set_servo. Chỉ đọc: get_parameter, wait, async_wait.
@@ -98,19 +98,36 @@ Không cài phần mềm cấp máy (Qt, Visual Studio, CMake, NSIS) khi chưa �
 ### Quy tắc DHH (bắt buộc cho tới khi anh quyết khác)
 
 - AI chỉ đọc telemetry, diễn giải cảnh báo, tra tài liệu.
-- AI không có đường gửi lệnh điều khiển, ghi tham số, điều khiển servo hay mission.
-- Chưa khóa trong mã thì không chạy app với AI bật và không công bố bản build.
+- Đường gửi lệnh điều khiển, ghi tham số, điều khiển servo và mission của AI bị khóa lúc chạy; mã lệnh vẫn được biên dịch trong nhị phân (xem mục "Khóa AI chỉ đọc").
+- Quy ước (chưa có cơ chế ép): chỉ chạy app và công bố bản build khi `DHH_AI_VEHICLE_COMMANDS:BOOL=OFF`. Build ON không dùng cho DHH. CI và release CHƯA có bước kiểm giá trị này trong CMakeCache; đây là việc còn thiếu.
 - Không mở rộng khả năng AI (action mới, tool use, tự chạy) khi chưa được duyệt.
 
-### Thiết kế đề xuất (chưa triển khai, chờ anh duyệt; P3 hoặc sớm hơn)
+### Khóa AI chỉ đọc (đã triển khai; build Debug với option OFF exit 0; `AIChatControllerTest` (test đã sửa: sentinel chờ ack qua `sendMavCommandWithHandler`; nguyên nhân flaky cũ là `MavCommandQueue` bỏ im lặng `REQUEST_MESSAGE` trùng đang chờ ack, `MavCommandQueue.cc:315-333`) PASS 5/5 lần liên tiếp qua `ctest -R "^AIChatControllerTest$"` (18,5-28 giây); bộ `-L Unit` 340/358, 18 fail đều thuộc danh sách đã biết (chạy trước khi sửa test); chạy 3 tiến trình cùng test song song thì 2/3 fail do chung thư mục ParamCache theo tên test (hạ tầng test, không phải khóa AI); chưa kiểm chứng QML chạy thật, prompt thực tế gửi đi, bản build ON; xem `CHANGES.md`)
 
-Phòng thủ nhiều lớp:
+Đây là khóa lúc chạy. Mã lệnh bay vẫn được biên dịch và còn trong nhị phân; khóa chặn việc gọi chúng. Tùy chọn CMake `DHH_AI_VEHICLE_COMMANDS` mặc định OFF. Bật ON (`-DDHH_AI_VEHICLE_COMMANDS=ON`) thì trở về hành vi cũ của Titan, không được dùng cho bản phát hành DHH.
 
-- L1. Tùy chọn CMake `DHH_AI_VEHICLE_COMMANDS`, mặc định OFF. Khi OFF, nhánh lệnh điều khiển không được biên dịch, hoặc `_executeVehicleCommand` trả false cho mọi action ngoài {get_parameter, wait, async_wait}. Chặn ở cả `executeCommand` (`AIChatController.cc:194`).
-- L2. Bỏ `actions` khỏi phản hồi trong `_processAIResponse` và không bao giờ auto-execute. Không tin cờ `confirmation_needed` do model đặt.
-- L3. System prompt chỉ-đọc riêng: không mô tả schema actions; vai trò là giải thích telemetry, cảnh báo (STATUSTEXT, health và arming checks, EKF, pin), tra `AIKnowledgeBase`.
-- L4. UI: ẩn nút Execute (`src/FlyView/AIChatWidget.qml:257-262`) và thêm chỉ báo "AI chỉ đọc" trong widget.
-- L5. Test: unit test đưa phản hồi giả có actions (arm, set_parameter, set_servo) và chứng minh không có lệnh MAVLink nào tới MockLink; thêm vào `test/` (do `test-engineer` viết).
+Phòng thủ nhiều lớp (allowlist khi OFF: `get_parameter`, `wait`, `async_wait`):
+
+- L1. `src/AI/CMakeLists.txt` khai báo option và định nghĩa `DHH_AI_VEHICLE_COMMANDS` khi ON. Chốt ở `_executeVehicleCommand` (câu lệnh đầu tiên, trả false kèm `qCWarning`) và ở `executeCommand` (một action ngoài allowlist thì từ chối cả message, không chạy gì).
+- L2. `_processAIResponse` xóa mọi action ngay sau khi parse khi OFF, nội dung message bắt đầu bằng `[AI read-only: no command sent]`, `requiresConfirmation` luôn false, nhánh auto-run không bao giờ chạy. Log chỉ ghi tên action, không ghi tham số.
+- L3. `kAIReadOnlyPrompt` trong `src/AI/AISystemPrompt.h`: chỉ giải thích telemetry, cảnh báo, EKF, pin, tra tài liệu, trả `{"message": "..."}`. Khi OFF, `AIChatController.cc` (`_sendToClaudeAPI`) dùng prompt này cùng `aiKnowledgeReadOnly()` (`src/AI/AIKnowledgeBase.h`), hàm bỏ các dòng hướng dẫn ra lệnh khỏi knowledge base.
+- L4. `src/FlyView/AIChatWidget.qml`: khi `readOnly` thì ẩn nút Execute và dòng "(Requires confirmation)", thêm nhãn "AI read-only" ở header. `AIChatController` có `Q_PROPERTY readOnly` (CONSTANT).
+- L5. Test `AIChatControllerTest` (`test/AI/AIChatControllerTest.{h,cc}`, do `test-engineer` viết) chứng minh không có lệnh MAVLink nào tới MockLink khi OFF.
+- Kèm theo: `wait` và `async_wait` kẹp `duration_s` trong 0-600 giây.
+
+Việc còn lại: chưa có khóa ở `Vehicle.cc`, lưu key và log (xem mục "Key và dữ liệu"); giọng nói Groq vẫn gửi văn bản vào đường chat (đã bị khóa lệnh như mọi tin nhắn khác).
+
+### Audit khi sync upstream/Titan (bắt buộc cho mọi merge chạm `src/AI/`)
+
+Sau mỗi merge, kiểm lại các điểm sau còn nguyên và khóa vẫn chặn được:
+
+- `_executeVehicleCommand` trong `src/AI/AIChatController.cc`: cổng allowlist còn là câu lệnh đầu tiên; action mới của Titan không được lọt qua.
+- `executeCommand`: vẫn từ chối cả message khi có action ngoài allowlist.
+- `_processAIResponse`: vẫn xóa action ngay sau parse; nhánh auto-run không chạy.
+- Prompt chỉ đọc: `kAIReadOnlyPrompt`, `aiKnowledgeReadOnly()` còn được dùng ở chỗ ghép prompt; kiểm không có schema hay hướng dẫn lệnh mới lọt vào knowledge base.
+- `src/FlyView/AIChatWidget.qml`: nút Execute vẫn ẩn khi `readOnly`.
+- `test/AI/`: `AIChatControllerTest` còn được đăng ký trong `test/CMakeLists.txt` và PASS khi build OFF.
+- Nếu Titan thêm đường mới tới xe (action, tool use, `Vehicle` API gọi từ AI) thì phải đưa vào kiểm và báo.
 
 Key và dữ liệu:
 
