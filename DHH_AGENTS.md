@@ -12,10 +12,10 @@ Tài liệu chương trình nằm ngoài repo, ở thư mục `_program` cạnh 
 
 DHHGroundControl là trạm điều khiển mặt đất (GCS) đa nền tảng (Windows, Linux, macOS, Android) của DHH, dựa trên QGroundControl qua TitanGroundControl. Chuỗi fork: `DHHGroundControl` <- `TitanGroundControl` (Titan-Dynamics) <- `QGroundControl` (mavlink).
 
-## Định vị so với DHHPlanner
+## Định vị so với công cụ khác
 
-- DHHPlanner là bản Mission Planner của DHH (kế thừa TitanPlanner, .NET, chỉ Windows). Đây là sản phẩm chính hiện tại.
-- DHHGroundControl đi sau DHHPlanner trong lộ trình.
+- Planner riêng (công cụ lập kế hoạch và mô phỏng khác của người dùng) là bản Mission Planner của DHH (kế thừa TitanPlanner, .NET, chỉ Windows). Đây là sản phẩm chính hiện tại.
+- DHHGroundControl đi sau Planner riêng trong lộ trình.
 - Phân vai chức năng chi tiết giữa hai sản phẩm chưa chốt (xem Câu hỏi mở). Không tự quyết tính năng nào thuộc sản phẩm nào.
 
 ## Trạng thái và lộ trình
@@ -36,7 +36,8 @@ Tiến độ công việc trong repo này (các "Phase" của phiên làm việc
 - Phase 4 (tách thư mục dữ liệu): đã làm và đã kiểm bằng chạy thật ở chế độ test; xem mục "Dữ liệu cục bộ và cô lập". Đường dẫn chế độ thường của Phase 4 ghi thiếu hậu tố " Daily", đã sửa ở Phase 5a.
 - Phase 5 (5a chế độ thường và 5b MockLink, 2026-12-11): đã chạy thật, các kiểm tra cô lập đạt, một số mục đạt có điều kiện; xem mục "Dữ liệu cục bộ và cô lập". Chờ duyệt.
 - Phase 7 (đang làm): PR #2 (https://github.com/mrhim08/DHHGroundControl/pull/2, vào `master`, chưa merge); bản Release Daily cho hiện trường (đã build, cài và chạy thử không có xe, 2026-12-12); Usage Tips của AI chuyển sang câu hỏi chỉ đọc. Xem mục "Bản Release cho hiện trường".
-- SITL thật qua WSL2: đã bỏ theo quyết định của người dùng 2026-12-11. SITL, setup và tuning làm bằng DHHPlanner; DHHGroundControl dùng khi bay thực tế ngoài hiện trường. Kiểm thử app dùng MockLink như Phase 5.
+- Phase 8 (mã chưa commit): updater của DHH trỏ repo DHH và chặn tải khi link hoặc digest sai; workflow phát hành chạy tay `.github/workflows/dhh-release.yml` (Windows AMD64 NSIS và Android arm64). Xem mục "Phát hành và cập nhật".
+- SITL thật qua WSL2: đã bỏ theo quyết định của người dùng 2026-12-11. SITL, setup và tuning làm bằng công cụ lập kế hoạch và mô phỏng khác của người dùng; DHHGroundControl dùng khi bay thực tế ngoài hiện trường. Kiểm thử app dùng MockLink như Phase 5.
 
 ## Remote, nhánh và sync
 
@@ -75,7 +76,7 @@ Mục này bổ sung cho "Remote, nhánh và sync" ở trên (tag `pre-sync`, ro
 
 ### Danh sách móc
 
-Lấy bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD` (kiểm ngày 2026-12-11, 13 file). Phase 7 thêm 2 móc nên hiện là 15 file. Con số này tính cả file chưa commit: dùng `git diff --name-only $(git merge-base HEAD titan/master)` (không có `HEAD` ở cuối) và cộng file untracked `test/AI/AISettingsReadOnlyTipsTest.cmake`.
+Lấy bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD` (kiểm ngày 2026-12-11, 13 file). Phase 7 thêm 2 móc nên là 15 file; Phase 8 thêm 8 file (5 file Titan bị sửa, 2 file test của Titan và `dhh-release.yml`), nên hiện là 23 file (đếm 2026-12-12 bằng lệnh bên dưới, gồm file untracked). Con số này tính cả file chưa commit: dùng `git diff --name-only $(git merge-base HEAD titan/master)` (không có `HEAD` ở cuối) và cộng file untracked (hiện chỉ có `.github/workflows/dhh-release.yml`) bằng `git ls-files --others --exclude-standard`.
 
 File của Titan bị sửa:
 
@@ -87,9 +88,15 @@ File của Titan bị sửa:
 - `test/CMakeLists.txt`: một dòng `add_subdirectory(AI)`.
 - `.gitattributes`: một dòng `*.ascii text eol=lf`.
 - `src/AppSettings/AISettings.qml`: hai câu hỏi Usage Tips (dòng 133 và 140) đổi sang câu hỏi chỉ đọc.
+- `src/TitanUpdater/CMakeLists.txt`: cờ `DHH_UPDATE_REPOSITORY` (mặc định là repo Titan; sai dạng `owner/name` thì configure báo lỗi), truyền thành macro biên dịch.
+- `src/TitanUpdater/TitanUpdater.cc`, `src/TitanUpdater/TitanUpdater.h`: repo lấy từ macro, tên asset theo `QGC_APP_NAME`; allowlist link tải (đúng `https://github.com/<repo>/releases/download/<tag>/<asset>`); digest phải đúng dạng `sha256:` + 64 hex (thiếu digest thì chặn trên Windows, sai dạng thì chặn mọi nền tảng); `Release::assetProblem` và `downloadBlockedReason`.
+- `src/TitanUpdater/TitanHelpSection.qml`: ẩn nút Download và hiện lý do khi bị chặn.
+- `deploy/windows/verify-installer.ps1`: đọc `QGC_ORG_NAME` (mặc định `QGroundControl`) thay vì viết cứng.
+- `test/TitanUpdater/TitanUpdaterTest.cc`, `test/TitanUpdater/TitanUpdaterTest.h`: test của Titan; sửa cho repo và tên asset theo build, thêm ca cho allowlist và digest (41/41 pass trên build có cờ DHH).
 
 File riêng của DHH:
 
+- `.github/workflows/dhh-release.yml`: workflow phát hành chạy tay (xem "Phát hành và cập nhật"). Không có bản tương ứng ở Titan nên không bao giờ xung đột khi merge.
 - `test/AI/AIChatControllerTest.cc`, `test/AI/AIChatControllerTest.h`, `test/AI/CMakeLists.txt`: test chứng minh khóa AI.
 - `test/AI/AISettingsReadOnlyTipsTest.cmake`: test chạy bằng `add_test` (nhãn Unit), fail ở bản Usage Tips cũ và pass ở bản mới.
 - `CHANGES.md`: ghi thay đổi DHH so với baseline.
@@ -99,9 +106,9 @@ File riêng của DHH:
 
 1. `git fetch --no-tags titan`. Không fetch tag: tag `v*` của Titan làm đổi phép tính phiên bản (`cmake/modules/Git.cmake`). Sau fetch, chạy `git rev-list --count HEAD..titan/master`. Bằng 0 thì Titan không có gì mới: dừng quy trình, không tạo tag `pre-sync`, không tạo nhánh (lần đo 2026-12-11: 0, `titan/master` `cab53fc87` đã nằm trong nhánh; xem `.dhh-work/p6/sync-dry.txt`, bằng chứng cục bộ ngoài git).
 2. Tag `pre-sync-YYYY-MM-DD` như quy trình ở trên. Tạo nhánh `sync/titan-YYYY-MM-DD` từ nhánh làm việc, rồi `git merge --no-ff --no-commit titan/master`.
-3. Gỡ xung đột theo ý định của DHH, không lấy nguyên một phía. Rà lại từng móc trong danh sách, kể cả móc không bị báo xung đột (mất móc âm thầm đã từng xảy ra ở Titan).
+3. Gỡ xung đột theo ý định của DHH, không lấy nguyên một phía. Rà lại từng móc trong danh sách, kể cả móc không bị báo xung đột (mất móc âm thầm đã từng xảy ra ở Titan). Riêng `.github/workflows/dhh-release.yml` là file riêng của DHH, không phải merge: Titan không có file này, đừng thay bằng workflow release của Titan.
 4. Chạy `git diff --name-only titan/master` (so cây làm việc đang merge dở với `titan/master`, vì merge chưa commit nên lệnh dùng `HEAD` ở mục "Danh sách móc" sẽ so với HEAD cũ) và so với "Danh sách móc". Khác thì cập nhật danh sách.
-5. Kiểm `DHH_AI_VEHICLE_COMMANDS:BOOL=OFF` trong CMakeCache và test `AIChatControllerTest`. Làm thêm các điểm ở mục "Audit khi sync upstream/Titan".
+5. Kiểm `DHH_AI_VEHICLE_COMMANDS:BOOL=OFF` trong CMakeCache và test `AIChatControllerTest`. Làm thêm các điểm ở mục "Audit khi sync upstream/Titan". Kiểm lại các móc updater: `DHH_UPDATE_REPOSITORY` còn trong `src/TitanUpdater/CMakeLists.txt` và còn được truyền thành macro; `TitanUpdater.cc` vẫn lấy repo từ macro (không có chuỗi repo Titan viết cứng quay lại), vẫn có allowlist link, kiểm digest, `assetProblem` và `downloadBlockedReason`; `TitanHelpSection.qml` vẫn ẩn nút Download khi bị chặn. Kiểm `deploy/windows/verify-installer.ps1` còn đọc `QGC_ORG_NAME`. Chạy test `test/TitanUpdater/` (41/41 trên build có cờ DHH) và so lại `.github/workflows/dhh-release.yml` với `.github/workflows/` của Titan nếu Titan đổi script mà workflow gọi (`cmake_helper.py`, `verify_executable.py`, `install_qt.py`).
 6. Build Debug, chạy test AI, rồi chạy `run-normal.ps1` trong `.dhh-work/p5/`.
 7. Commit `chore(sync): merge TitanGroundControl master`.
 8. Sau khi build và test đạt, fast-forward nhánh làm việc tới `sync/titan-YYYY-MM-DD`, rồi chỉ push nhánh làm việc lên `origin`. Không `--tags`, không push lên `titan` hay `upstream`, không force. Chỉ xóa nhánh sync khi người dùng duyệt.
@@ -151,7 +158,7 @@ Phân loại của Phase 2c, đối chiếu bằng tên test (chưa đối chi�
 
 ## Dữ liệu cục bộ và cô lập
 
-Mục tiêu: app DHH không đọc hay ghi dữ liệu của Titan, QGC hay dự án khác trên cùng máy (ví dụ `DHHVSP`, `DHHRCLab`).
+Mục tiêu: app DHH không đọc hay ghi dữ liệu của Titan, QGC hay dự án khác trên cùng máy (ví dụ prefs và thư mục dữ liệu của các app khác).
 
 Phát hiện Phase 5a: build mặc định định nghĩa `QGC_DAILY_BUILD` (`src/CMakeLists.txt:185` khi `QGC_STABLE_BUILD` OFF, `cmake/CustomOptions.cmake:57`), nên ở chế độ thường `applicationName` là `DHHGroundControl Daily` (`src/QGCApplication.cc:88-95`). Chế độ test (T1, `--unittest`, `--simple-boot-test`) không có hậu tố này.
 
@@ -169,25 +176,25 @@ Phát hiện Phase 5a: build mặc định định nghĩa `QGC_DAILY_BUILD` (`sr
 - Trên máy này Documents nằm trong OneDrive, nên nội dung savePath mặc định sẽ đồng bộ lên cloud.
 - Phase 5a (chế độ thường, build Debug `W:\build-dhh`, script `W:\.dhh-work\p5\`, log `p5\run.log`, snapshot `p5\pre`, `p5\post`, bằng chứng cục bộ ngoài git):
   - Lần 1 (INI ghi nhầm tên): FAIL. App tạo `Documents\DHHGroundControl Daily` trong OneDrive (10 thư mục rỗng, 0 file; đã xóa theo đồng ý của người dùng) và AutoConnect UDP mở link "UDP Link (AutoConnect)" (bind lỗi "The address is protected", không có xe nối).
-  - Lần 2 (INI Daily có `[General] savePath=W:/.dhh-work/p5/data` và 5 khóa `[AutoConnect]` = false): hash `DHHVSP.prefs` không đổi; `%APPDATA%\DHHRCLab`, các mẫu tên Temp và cache ngoài whitelist (`qtshadercache*`, `D3DSCache`) không đổi, không có `QGCMapCache*`; không tạo thư mục trong Documents (script báo một mục là mtime `%LOCALAPPDATA%\Temp`, do thư mục `Temp\claude` của công cụ Claude Code, không phải app); đóng bằng `CloseMainWindow`, thoát sạch, không lock hay `.mavlink`; với `--logging:Comms.LinkManager` có 0 dòng nối link.
+  - Lần 2 (INI Daily có `[General] savePath=W:/.dhh-work/p5/data` và 5 khóa `[AutoConnect]` = false): hash prefs của app khác không đổi; dữ liệu của app khác trong `%APPDATA%`, các mẫu tên Temp và cache ngoài whitelist (`qtshadercache*`, `D3DSCache`) không đổi, không có `QGCMapCache*`; không tạo thư mục trong Documents (script báo một mục là mtime `%LOCALAPPDATA%\Temp`, do thư mục tạm của một công cụ lập trình chạy song song, không phải app); đóng bằng `CloseMainWindow`, thoát sạch, không lock hay `.mavlink`; với `--logging:Comms.LinkManager` có 0 dòng nối link.
   - Cách làm cho máy mới: chạy app một lần để nó tạo INI Daily, hoặc tạo INI đúng tên trước; đặt savePath ngoài OneDrive và tắt AutoConnect trong INI trước khi cắm thiết bị.
   - Hộp "Preferences" lần đầu vẫn hiện vì chưa chọn (suy ra từ `MainWindow.qml:31-33`, chưa quan sát).
 - Phase 5 S7 (chế độ thường, MockLink ArduCopter trong bản Debug, 2026-12-11, thao tác bằng computer-use; `run-normal.ps1 -WaitSeconds 540`, app thoát sạch sau 541 s):
-  - Cô lập: A1 hash `DHHVSP.prefs` không đổi; A2 đạt; A3 đạt (các mục đổi ngoài app: mtime `%LOCALAPPDATA%\Temp`, `%USERPROFILE%\.claude.json`, `%USERPROFILE%\.codex`, của các phiên Claude Code/Codex chạy song song; mã nguồn không nhắc các đường dẫn này); A4 đạt; A5 đạt (chỉ có link "ArduCopter MockLink", 3 kênh cho một link theo `MockLink.cc:535-547`, không có link AutoConnect). Hạn chế của A5: tên link chỉ lộ trong log khi ngắt hoặc lỗi (`LinkManager.cc:309` và các dòng retry), nên link còn mở lúc thoát không được đếm.
+  - Cô lập: A1 hash prefs của app khác không đổi; A2 đạt; A3 đạt (các mục đổi ngoài app: mtime `%LOCALAPPDATA%\Temp` và thư mục tạm, cấu hình của các công cụ lập trình khác chạy song song trên máy; mã nguồn không nhắc các đường dẫn này); A4 đạt; A5 đạt (chỉ có link "ArduCopter MockLink", 3 kênh cho một link theo `MockLink.cc:535-547`, không có link AutoConnect). Hạn chế của A5: tên link chỉ lộ trong log khi ngắt hoặc lỗi (`LinkManager.cc:309` và các dòng retry), nên link còn mở lúc thoát không được đếm.
   - Chức năng: B1 telemetry (GPS 8, pin 55%, heading) đạt; B2 bảng tham số tải đủ, chỉ xem, đạt; B3 khung Titan AI có nhãn "AI read-only" và không có nút Execute, đạt có điều kiện vì chưa có key nên chưa thấy action bị chặn trên UI; B4 đạt bằng đọc mã (`AIChatController.cc:210-223`, `:1026-1039`, `:1142-1145`, `:1496-1502`, `kReadOnly` ở `AIChatController.h:75`, CMakeCache `DHH_AI_VEHICLE_COMMANDS=OFF`); B5 không arm, không ghi tham số, đạt có điều kiện (dựa trên ảnh chụp, không có log).
   - Cách làm: bật `showAIChatWidget` trong INI Daily. Phải bấm "Stop One MockLink" trước khi đóng app (xe đang nối thì app hỏi xác nhận khi đóng; suy ra từ `src/MainWindow/MainWindow.qml:273-318`, chưa quan sát).
   - Mạng (soát bằng đọc mã, chưa bắt gói tin): tra firmware ArduPilot qua HTTP khi nối xe, chỉ hiển thị (`APMFirmwarePlugin.cc:1124`); tile Google qua HTTP (`GoogleMapProvider.h:43`); `QGCVersionCheck` không chạy ở bản Daily (`QGCApplication.cc:377-379`), tức app không GET `.version.txt` ở chế độ thường của build này; TitanUpdater chỉ chạy từ Help. INI có `PublicLog=true`; đã kiểm ở Phase 7: tự tải log lên chỉ áp dụng cho PX4, cần có email và phải bật ghi log, ArduPilot không bị.
   - Chưa kiểm: hành vi chặn action của AI trên giao diện khi có key, nội dung mạng thực tế.
 - Quy tắc cho script: không bao giờ in hay sao lưu INI có key. `write-ini.ps1` dừng với lỗi (mã thoát thực tế là 1 do `Write-Error` và `$ErrorActionPreference = Stop`) nếu INI có `[AI]` hoặc khóa giống key/token/secret. Nhóm `[AI]` luôn bị chặn. INI Daily có khóa `RateKey` (giá trị `notset`) nên phải chạy với `-AllowKeys RateKey`.
 - Đặt TEMP/TMP riêng chỉ đổi thư mục Temp, không đổi AppData hay Documents.
-- Snapshot trước/sau (T5, chạy ở chế độ test): hash `DHHVSP.prefs` (dự án khác, cùng máy) không đổi; `%APPDATA%\DHHRCLab` không đổi; trong `%TEMP%` mặc định, các mẫu tên app dùng (`*.mavlink`, `qgc-*.lock`, `titan_voice_input.wav`, `qgc_translated_metadata.json`, `*_unittest_*`) không đổi, còn mtime thư mục Temp, `%LOCALAPPDATA%\cache` và `D3DSCache` có đổi (cache shader dùng chung, không rõ tiến trình nào gây ra); dữ liệu mới chỉ nằm dưới `DHHGroundControl`. Kết quả này chưa áp dụng cho chế độ thường.
+- Snapshot trước/sau (T5, chạy ở chế độ test): hash prefs của app khác (dự án khác, cùng máy) không đổi; dữ liệu của app khác trong `%APPDATA%` không đổi; trong `%TEMP%` mặc định, các mẫu tên app dùng (`*.mavlink`, `qgc-*.lock`, `titan_voice_input.wav`, `qgc_translated_metadata.json`, `*_unittest_*`) không đổi, còn mtime thư mục Temp, `%LOCALAPPDATA%\cache` và `D3DSCache` có đổi (cache shader dùng chung, không rõ tiến trình nào gây ra); dữ liệu mới chỉ nằm dưới `DHHGroundControl`. Kết quả này chưa áp dụng cho chế độ thường.
 
 Rủi ro còn lại (chưa xử lý, không sửa mã):
 
-- Bộ gỡ cài NSIS chạy `RMDir /r "$APPDATA\<ORG>"` (`cmake/install/CPack/CreateCPackNSIS.cmake:167`). Phải giữ org riêng và không build hay chạy installer cho DHH.
+- Bộ gỡ cài NSIS chạy `RMDir /r "$APPDATA\<ORG>"` (`cmake/install/CPack/CreateCPackNSIS.cmake:167`). Từ Phase 8 DHH có installer NSIS (org `DHHGroundControl`, không đụng dữ liệu của app khác): gỡ cài thủ công xóa `%APPDATA%\DHHGroundControl` (INI, kể cả key AI), nên sao lưu INI trước khi gỡ. Nâng cấp qua updater thì giữ dữ liệu.
 - `_wipeOldCaches` xóa `%LOCALAPPDATA%\cache\QGCMapCache55|100|300` (`src/QtLocationPlugin/QGeoFileTileCacheQGC.cpp:163-173`) đệ quy khi khởi động. Máy này không có các thư mục đó; máy có QGC thật sẽ mất cache bản đồ của QGC.
 - Chế độ thường nhặt hoặc xóa `*.mavlink` mồ côi trong Temp (`src/Comms/MAVLinkProtocol.cc:388-415`). Một số file tên cố định nằm trong Temp, ví dụ `titan_voice_input.wav` (`src/AI/AIChatController.cc:1619-1620`). Dùng TEMP riêng để tránh.
-- TitanUpdater trỏ tới repo Titan (`src/TitanUpdater/TitanUpdater.cc:30`) và có thể tải rồi chạy installer Titan. Không dùng mục Help/Update.
+- (Đã xử lý ở Phase 8) TitanUpdater từng trỏ tới repo Titan và có thể tải rồi chạy installer Titan. Bản build DHH (cờ `DHH_UPDATE_REPOSITORY=mrhim08/DHHGroundControl`) trỏ repo DHH, chỉ nhận link và digest đúng dạng. Các máy cài bản cũ (updater còn trỏ Titan) không dùng mục Help/Update và phải cài tay một lần. Rủi ro còn lại ở "Phát hành và cập nhật".
 - Cache shader Qt `%LOCALAPPDATA%\cache\qtshadercache-*` dùng chung cho mọi app Qt.
 
 Rủi ro bảo mật do 09 soát (chưa sửa; sửa mã cần quyết định riêng):
@@ -202,7 +209,7 @@ Còn ở bản Release:
 
 - PX4 firmware tải qua HTTP rồi flash (`src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc:354-358`). ArduPilot dùng HTTPS.
 - UDP bind AnyIPv4 (`src/Comms/UDPLink.cc:347`, `:465-472`), kể cả link UDP thủ công, không chỉ AutoConnect. Máy trong cùng mạng giả được xe và nhận được lưu lượng GCS. Cấu hình không xóa được rủi ro này. Khi dùng SITL (hoặc SITL của công cụ khác nếu được duyệt) thì nối link thủ công tới 127.0.0.1.
-- TitanUpdater gọi GitHub của Titan mỗi lần mở trang Help và mời cài installer Titan, loại không có khóa AI (`src/TitanUpdater/TitanHelpSection.qml:63-66`, `src/TitanUpdater/TitanUpdater.cc:30`).
+- Với bản build trước Phase 8 (cờ mặc định): TitanUpdater gọi GitHub của Titan mỗi lần mở trang Help và mời cài installer Titan, loại không có khóa AI. Bản DHH từ Phase 8 gọi `api.github.com` của repo DHH và có allowlist (xem "Phát hành và cập nhật"); chưa kiểm bằng chạy thật.
 - NTRIP mặc định không TLS (`src/Settings/NTRIP.SettingsGroup.json:59-64`): mật khẩu Basic và vị trí đi rõ.
 - Camera `VerifyNone` (`src/Camera/VehicleCameraControl.cc:2243`) và đường dẫn ghép từ dữ liệu xe (`:116-122`, `:2197`).
 - Tile Google và các nhà cung cấp khác qua HTTP (`src/QtLocationPlugin/Providers/GoogleMapProvider.h:43`).
@@ -234,7 +241,7 @@ Cách build (3 script trong `.dhh-work\p7\`, ngoài git, chạy theo thứ tự)
 Kết quả: thư mục `deploy-dhh`, file chạy `deploy-dhh\bin\DHHGroundControl.exe`, 1449 file, 537 MB (đếm bằng cách liệt kê file; dung lượng theo lần đo ban đầu).
 
 - `cmake --install` ở đây chỉ chạy windeployqt. Không chạy CPack, không chạy NSIS, không tải gì từ mạng.
-- Không dùng NSIS: bộ gỡ cài chạy `RMDir /r "$APPDATA\<ORG>"` (xem "Rủi ro còn lại"). Không build hay chạy installer cho DHH. Chạy thẳng từ `deploy-dhh`.
+- Bản này (Phase 7) không dùng NSIS: chạy thẳng từ `deploy-dhh`. Bộ gỡ cài NSIS chạy `RMDir /r "$APPDATA\<ORG>"` (xem "Rủi ro còn lại"). Từ Phase 8, installer NSIS do workflow `dhh-release.yml` build (xem "Phát hành và cập nhật").
 - Daily so với Stable: giữ Daily (`QGC_STABLE_BUILD` mặc định OFF). Lý do: đường dẫn dữ liệu đã được kiểm và cô lập cho tên `DHHGroundControl Daily` (xem "Dữ liệu cục bộ và cô lập"), và `QGCVersionCheck` không chạy ở Daily (`src/QGCApplication.cc:377-379`). Bản Stable đổi tên ứng dụng nên đường dẫn dữ liệu của Phase 5 không còn đúng, và chưa được kiểm.
 - MockLink chỉ có trong bản Debug. Bản Release không dùng được để thử bằng MockLink.
 - Release cần `DHH_AI_VEHICLE_COMMANDS:BOOL=OFF`. Kiểm trong CMakeCache của `build-dhh-rel` trước khi dùng.
@@ -244,20 +251,60 @@ Kết quả chạy thử (2026-12-12, script `.dhh-work/p7/run-normal-rel.ps1` c
 - Exe `deploy-dhh\bin\DHHGroundControl.exe`, SHA256 bắt đầu `2628BDF5`.
 - `--simple-boot-test`: exit 0, 8,1 s. 07 đối chiếu danh sách thư mục trước và sau khi chạy, không thấy mục mới (`boot.log` không có danh sách này).
 - Chế độ thường 45 s, không nối xe, đạt A1-A5: A1 hash prefs của app khác không đổi; A3 chỉ mtime Temp đổi; A4 EXITED_CLEAN, ExitCode 0; A5 0 link. INI giữ savePath và AutoConnect=false, không có `[AI]`; INI đã được sao lưu trước khi chạy.
-- Lần chạy 45 s không mở trang Help và không bắt gói tin mạng. Mở Help thì TitanUpdater gọi GitHub của Titan, nên "không gọi về Titan" chỉ đúng khi không mở Help.
+- Lần chạy 45 s không mở trang Help và không bắt gói tin mạng. Bản này được build trước Phase 8 nên mở Help thì TitanUpdater gọi GitHub của Titan, và "không gọi về Titan" chỉ đúng khi không mở Help. Bản build từ Phase 8 trỏ repo DHH.
 - Usage Tips mới: kiểm gián tiếp (QML đã sửa trước khi build exe; QML trong qrc bị nén nên không tìm được chuỗi). Chưa xem trên giao diện.
 - Chưa kiểm: hành vi khi có xe trên bản Release (MockLink chỉ có ở bản Debug); các rủi ro bảo mật vẫn chỉ kiểm bằng đọc mã.
+
+## Phát hành và cập nhật
+
+Phase 8, mã chưa commit. Chưa có lần chạy thật nào của workflow trên GitHub; các điều dưới đây có được bằng đọc `.github/workflows/dhh-release.yml` và chạy test updater cục bộ.
+
+Cách chạy workflow `DHH_Release`:
+
+- Chỉ chạy bằng tay (`workflow_dispatch`) và chỉ thấy được khi file đã nằm trên `master` (nhánh mặc định). Tab Actions, chọn `DHH_Release`, hoặc `gh workflow run dhh-release.yml -f version=v2.0.0 -f mode=build-only`.
+- Đầu vào `version` dạng `vX.Y.Z`, mỗi phần một chữ số; phải cao hơn mọi tag `v*` và release hiện có, tag chưa tồn tại trên `origin`. `mode` là `build-only` hoặc `draft-release`.
+- Luôn chạy `build-only` trước: build Windows AMD64 (NSIS, `DHHGroundControl-installer-AMD64.exe`) và Android arm64 (`DHHGroundControl.apk`), kiểm CMakeCache, cài, nâng cấp và gỡ thử installer, kiểm APK. Không phát hành gì. Artifact giữ 7 ngày.
+- Khi `build-only` xanh mới chạy `draft-release` (chỉ từ `master`): tạo release ở dạng draft kèm hai file. Tag chỉ được tạo khi người dùng bấm Publish trên GitHub. Agent không publish.
+- Build dùng `-DQGC_APP_NAME=DHHGroundControl -DQGC_ORG_NAME=DHHGroundControl -DDHH_AI_VEHICLE_COMMANDS=OFF -DDHH_UPDATE_REPOSITORY=mrhim08/DHHGroundControl`, kiểu Daily. Bước kiểm CMakeCache fail nếu một giá trị lệch hoặc build là Stable.
+- Workflow không gọi composite action của Titan, mọi `uses:` pin theo SHA, không dùng cache.
+
+Secret (Settings của repo, Actions secrets): `DHH_ANDROID_KEYSTORE_BASE64`, `DHH_ANDROID_KEYSTORE_PASSWORD`, `DHH_ANDROID_KEYSTORE_ALIAS`. Thiếu secret thì job Android FAIL, không có debug key thay thế. Keystore giải mã ra thư mục tạm của runner và bị xóa khi xong.
+
+Sao lưu keystore: giữ bản sao ngoài GitHub (ngoài repo, ngoài máy build) cùng mật khẩu và alias. Mất key là các máy Android không cập nhật được nữa: APK ký bằng key khác không cài đè lên bản cũ được.
+
+Package ID Android `io.github.mrhim08.dhhgroundcontrol` không đổi được nữa sau khi phát hành: đổi là thành app khác, mất dữ liệu và đường cập nhật.
+
+Đánh số phiên bản:
+
+- Bản đầu của DHH là `v2.0.0`. Updater so 3 số, nên bản đang cài `v1.1.0-N` (nền Titan) thấy `v2.0.0` là mới hơn.
+- Tăng theo `vX.Y.Z`, không dùng hậu tố. Version lấy từ tag cục bộ do workflow tạo trong runner (không đẩy lên). Không đẩy tag `v*` của Titan hay upstream lên `origin` (như mục "Remote, nhánh và sync").
+
+Hành vi của updater trong bản DHH:
+
+- Chỉ có kênh Stable. Kênh Development báo không có bản, vì repo DHH không có release `dev`.
+- Link tải phải đúng `https://github.com/mrhim08/DHHGroundControl/releases/download/<tag>/<asset>`. Digest phải đúng dạng `sha256:` + 64 hex: thiếu digest thì nút Download bị ẩn trên Windows, sai dạng thì bị ẩn trên mọi nền tảng, và trang Help hiện lý do.
+- Các máy đã cài bản cũ (updater còn trỏ Titan) phải cài tay một lần.
+
+Rủi ro còn lại (09 nêu):
+
+- Qt (aqtinstall) và Maven/Gradle tải về trong workflow không khóa hash.
+- `harden-runner` chỉ ở chế độ `audit`, không chặn.
+- Tải xong rồi mới chạy installer, có khoảng hở giữa hai lúc (TOCTOU) nên digest không bảo vệ tuyệt đối.
+- Installer chưa ký Authenticode: SmartScreen sẽ cảnh báo khi cài.
+- Không viết lại lịch sử git: tên dự án khác vẫn còn trong lịch sử commit cũ (repo public).
 
 ## Hướng dẫn an toàn ngoài hiện trường
 
 Dựa trên các rủi ro "còn ở bản Release" ở trên. Bản Release chưa được dùng với xe ngoài hiện trường.
 
 1. Không flash firmware khi đang dùng wifi công cộng (PX4 tải qua HTTP).
-2. Tắt AutoConnect UDP chỉ giảm rủi ro. Link UDP thủ công vẫn bind mọi địa chỉ, nên ưu tiên USB/serial và chặn bằng Firewall. Đặt Windows Firewall profile Public để chặn UDP đi vào.
-3. Không bấm Download hay Install ở trang Help (TitanUpdater).
-4. Tắt "Include Vehicle State". Với NTRIP thì bật TLS hoặc dùng đường 4G riêng.
-5. Tải sẵn bản đồ và terrain offline trước khi ra hiện trường.
-6. Key AI lưu plaintext trong INI: không chép INI ra ngoài, không chia sẻ.
+2. Tắt AutoConnect UDP chỉ giảm rủi ro. Link UDP thủ công vẫn bind mọi địa chỉ, nên ưu tiên USB/serial và chặn bằng Firewall. Đặt Windows Firewall profile Public để chặn UDP đi vào (chưa kiểm chứng).
+3. Trang Help gọi `api.github.com` của repo DHH (không còn của Titan) mỗi lần mở. Bản cài trước Phase 8 vẫn gọi Titan: không bấm Download hay Install, cài tay bản mới.
+4. Không cài bản cập nhật khi đang nối với xe. Cập nhật ở nhà, xong rồi mới ra hiện trường.
+5. Bật 2FA hoặc passkey cho tài khoản GitHub chủ repo và rà danh sách collaborator: ai có quyền ghi (chạy workflow) thì phát hành được bản mà updater sẽ mời cài.
+6. Tắt "Include Vehicle State". Với NTRIP thì bật TLS hoặc dùng đường 4G riêng.
+7. Tải sẵn bản đồ và terrain offline trước khi ra hiện trường.
+8. Key AI lưu plaintext trong INI: không chép INI ra ngoài, không chia sẻ.
 
 ## Ranh giới AI
 
@@ -276,7 +323,7 @@ Dựa trên các rủi ro "còn ở bản Release" ở trên. Bản Release chư
 
 - AI chỉ đọc telemetry, diễn giải cảnh báo, tra tài liệu.
 - Đường gửi lệnh điều khiển, ghi tham số, điều khiển servo và mission của AI bị khóa lúc chạy; mã lệnh vẫn được biên dịch trong nhị phân (xem mục "Khóa AI chỉ đọc").
-- Quy ước (chưa có cơ chế ép): chỉ chạy app và công bố bản build khi `DHH_AI_VEHICLE_COMMANDS:BOOL=OFF`. Build ON không dùng cho DHH. CI và release CHƯA có bước kiểm giá trị này trong CMakeCache; đây là việc còn thiếu.
+- Quy ước (chưa có cơ chế ép): chỉ chạy app và công bố bản build khi `DHH_AI_VEHICLE_COMMANDS:BOOL=OFF`. Build ON không dùng cho DHH. Từ Phase 8, workflow `dhh-release.yml` có bước "Verify CMake cache" kiểm giá trị này (cùng `QGC_APP_NAME`, `QGC_ORG_NAME`, `DHH_UPDATE_REPOSITORY`, không Stable); các CI khác của Titan vẫn không kiểm.
 - Không mở rộng khả năng AI (action mới, tool use, tự chạy) khi chưa được duyệt.
 
 ### Khóa AI chỉ đọc (đã triển khai; build Debug với option OFF exit 0; `AIChatControllerTest` (test đã sửa: sentinel chờ ack qua `sendMavCommandWithHandler`; nguyên nhân flaky cũ là `MavCommandQueue` bỏ im lặng `REQUEST_MESSAGE` trùng đang chờ ack, `MavCommandQueue.cc:315-333`) PASS 5/5 lần liên tiếp qua `ctest -R "^AIChatControllerTest$"` (18,5-28 giây); bộ `-L Unit` 340/358, 18 fail đều thuộc danh sách đã biết (chạy trước khi sửa test); chạy 3 tiến trình cùng test song song thì 2/3 fail do chung thư mục ParamCache theo tên test (hạ tầng test, không phải khóa AI); chưa kiểm chứng QML chạy thật, prompt thực tế gửi đi, bản build ON; xem `CHANGES.md`)
@@ -314,7 +361,7 @@ Key và dữ liệu:
 
 ## Thương hiệu và giấy phép
 
-- Chưa đổi tên, logo, package trong mã vì chưa có bộ nhận diện chính thức (D5). Không sửa trong mã nguồn giá trị mặc định của `QGC_APP_NAME` và các thông tin branding khác, package Android, icon cho tới khi có quyết định. Build DHH được phép đặt tên qua cờ configure `-DQGC_APP_NAME` và `-DQGC_ORG_NAME` (xem mục "Build và toolchain").
+- Chưa đổi tên, logo trong mã vì chưa có bộ nhận diện chính thức (D5); package Android của DHH đặt qua cờ configure (xem "Phát hành và cập nhật"). Không sửa trong mã nguồn giá trị mặc định của `QGC_APP_NAME` và các thông tin branding khác, package Android, icon cho tới khi có quyết định. Build DHH được phép đặt tên qua cờ configure `-DQGC_APP_NAME` và `-DQGC_ORG_NAME` (xem mục "Build và toolchain").
 - `_program/LICENSE_REGISTER.md` ghi QGC là "Apache-2.0 / GPL-3.0 dual", chưa xác minh. Việc cần kiểm trước P4.
 - Giữ nguyên `LICENSE`, `NOTICE` và credit của upstream và Titan.
 
@@ -327,7 +374,7 @@ Key và dữ liệu:
 
 ## Câu hỏi mở
 
-1. Phân vai chức năng giữa DHHPlanner và DHHGroundControl.
+1. Phân vai chức năng giữa Planner riêng và DHHGroundControl.
 2. Có giữ giọng nói Groq không (gửi âm thanh ra ngoài).
 3. Sau này có cho phép chế độ "AI đề xuất lệnh, người tự thao tác" không.
 4. Tên, logo, package chính thức (D5) và thời điểm rebrand.
