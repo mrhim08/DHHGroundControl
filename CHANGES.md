@@ -20,7 +20,15 @@ Các thay đổi của DHH so với baseline `dhh-baseline-2026-12-09` (TitanGro
 ## 3. Tách thư mục dữ liệu (Phase 4)
 
 - Không sửa mã nguồn. Cờ configure, không đổi branding (D5): `-DQGC_APP_NAME=DHHGroundControl -DQGC_ORG_NAME=DHHGroundControl`, thư mục build `W:\build-dhh`. Script nằm trong `.dhh-work\` (git loại trừ).
-- Đường dẫn dữ liệu (từ chương trình thử Qt): INI `%APPDATA%\DHHGroundControl\DHHGroundControl.ini`; AppData/ParamCache `%APPDATA%\DHHGroundControl\DHHGroundControl\...`; Cache/AppConfig `%LOCALAPPDATA%\DHHGroundControl\DHHGroundControl\...`; savePath chế độ thường `Documents\DHHGroundControl` (trên máy này nằm trong OneDrive).
+- Đường dẫn dữ liệu của chế độ test, không có hậu tố Daily (từ chương trình thử Qt; chế độ thường là `DHHGroundControl Daily`, xem mục 4): INI `%APPDATA%\DHHGroundControl\DHHGroundControl.ini`; AppData/ParamCache `%APPDATA%\DHHGroundControl\DHHGroundControl\...`; Cache/AppConfig `%LOCALAPPDATA%\DHHGroundControl\DHHGroundControl\...`; savePath chế độ test ở Temp.
 - Đã kiểm bằng chạy thật: `ctest -N` 359 test như cũ; `-L Unit` 341/358, 17 fail thuộc danh sách đã biết; `AIChatControllerTest` 3/3 (log cục bộ `.dhh-work\p4\aichat-ctest.txt`); `--simple-boot-test` exit 0 (log cục bộ `.dhh-work\p4\simpleboot2.log`); cả hai log nằm ngoài git; snapshot trước/sau cho thấy `DHHVSP.prefs` và `%APPDATA%\DHHRCLab` không đổi, các mẫu tên app dùng trong `%TEMP%` mặc định không đổi (mtime thư mục Temp, `%LOCALAPPDATA%\cache`, `D3DSCache` có đổi do cache shader dùng chung). `LoggingQmlBindingTest` pass ở Phase 4, từng fail ở Phase 2 (xem `DHH_AGENTS.md`). Danh sách test fail đã biết cũng ở `DHH_AGENTS.md`.
-- Chưa kiểm chứng: chế độ thường (`--simple-boot-test` chạy ở chế độ test, savePath ở Temp), SITL, QML chạy thật.
+- Chưa kiểm chứng ở Phase 4: chế độ thường (`--simple-boot-test` chạy ở chế độ test, savePath ở Temp), SITL, QML chạy thật.
+
+## 4. Chạy chế độ thường (Phase 5a, 2026-12-11)
+
+- Không sửa mã. Build mặc định định nghĩa `QGC_DAILY_BUILD` nên ở chế độ thường `applicationName` là `DHHGroundControl Daily` (`src/CMakeLists.txt:185`, `cmake/CustomOptions.cmake:57`, `src/QGCApplication.cc:88-95`). Đường dẫn thật: INI `%APPDATA%\DHHGroundControl\DHHGroundControl Daily.ini`; cache `%LOCALAPPDATA%\DHHGroundControl\DHHGroundControl Daily`; savePath mặc định `Documents\DHHGroundControl Daily` (trong OneDrive). Đường dẫn ở mục 3 là của chế độ test.
+- Lần 1 (INI ghi nhầm tên) FAIL: app tạo 10 thư mục rỗng trong OneDrive (đã xóa theo đồng ý của người dùng) và AutoConnect UDP mở link, không có xe nối.
+- Lần 2 (INI Daily: savePath ngoài OneDrive, AutoConnect tắt) đạt: `DHHVSP.prefs` không đổi, `%APPDATA%\DHHRCLab` và mẫu tên Temp không đổi, không thư mục mới trong Documents, thoát sạch, 0 dòng nối link. Bằng chứng cục bộ ở `.dhh-work\p5\` (ngoài git). Chi tiết ở `DHH_AGENTS.md`.
+- Chưa kiểm: MockLink, SITL, AI widget trên giao diện, tile bản đồ, version check.
+- Rủi ro bổ sung: `_wipeOldCaches` xóa đệ quy `%LOCALAPPDATA%\cache\QGCMapCache55|100|300` khi khởi động (`src/QtLocationPlugin/QGeoFileTileCacheQGC.cpp:163-173`); máy có QGC thật sẽ mất cache bản đồ của QGC.
 - Rủi ro còn lại: bộ gỡ cài NSIS xóa `$APPDATA\<ORG>`; `_wipeOldCaches`; dọn `*.mavlink` trong Temp; TitanUpdater trỏ repo Titan; cache shader Qt dùng chung. Chi tiết ở `DHH_AGENTS.md`, mục "Dữ liệu cục bộ và cô lập".

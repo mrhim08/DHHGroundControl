@@ -33,8 +33,9 @@ Blocker mở: D3 (toolchain), D5 (chưa có bộ nhận diện chính thức), T
 
 Tiến độ công việc trong repo này (các "Phase" của phiên làm việc, khác với bảng pha chương trình ở trên):
 
-- Phase 4 (tách thư mục dữ liệu): đã làm và đã kiểm bằng chạy thật ở chế độ test; xem mục "Dữ liệu cục bộ và cô lập". Chưa kiểm chế độ thường (không phải `--unittest`/`--simple-boot-test`) và chưa kiểm SITL.
-- Phase 5 (chưa làm, người dùng đã xác nhận kế hoạch): chạy app ở chế độ thường trong tài khoản hiện tại với TEMP/TMP riêng, đổi savePath trong Settings ra ngoài OneDrive, không sửa mã, snapshot và hash trước/sau. WSL2 cho SITL cần duyệt riêng.
+- Phase 4 (tách thư mục dữ liệu): đã làm và đã kiểm bằng chạy thật ở chế độ test; xem mục "Dữ liệu cục bộ và cô lập". Đường dẫn chế độ thường của Phase 4 ghi thiếu hậu tố " Daily", đã sửa ở Phase 5a.
+- Phase 5a (chạy chế độ thường, 2026-12-11): đã chạy thật lần 2 sau khi chỉnh INI, các kiểm tra cô lập đạt; xem mục "Dữ liệu cục bộ và cô lập".
+- Phase 5b (MockLink): chưa làm. SITL qua WSL2: chưa làm, cần duyệt riêng.
 
 ## Remote, nhánh và sync
 
@@ -109,23 +110,32 @@ Phân loại của Phase 2c, đối chiếu bằng tên test (chưa đối chi�
 
 Mục tiêu: app DHH không đọc hay ghi dữ liệu của Titan, QGC hay dự án khác trên cùng máy (ví dụ `DHHVSP`, `DHHRCLab`).
 
-Đường dẫn app dùng, lấy từ chương trình thử Qt (T1), chưa lấy từ việc chạy app ở chế độ thường:
+Phát hiện Phase 5a: build mặc định định nghĩa `QGC_DAILY_BUILD` (`src/CMakeLists.txt:185` khi `QGC_STABLE_BUILD` OFF, `cmake/CustomOptions.cmake:57`), nên ở chế độ thường `applicationName` là `DHHGroundControl Daily` (`src/QGCApplication.cc:88-95`). Chế độ test (T1, `--unittest`, `--simple-boot-test`) không có hậu tố này.
+
+Đường dẫn chế độ thường (đã thấy khi chạy thật, trừ dòng AppData/ParamCache):
 
 | Loại | Đường dẫn |
 |---|---|
-| INI (QSettings) | `%APPDATA%\DHHGroundControl\DHHGroundControl.ini` |
-| AppData, ParamCache | `%APPDATA%\DHHGroundControl\DHHGroundControl\...` |
-| Cache, AppConfig | `%LOCALAPPDATA%\DHHGroundControl\DHHGroundControl\...` |
-| savePath chế độ thường | `Documents\DHHGroundControl` |
+| INI (QSettings) | `%APPDATA%\DHHGroundControl\DHHGroundControl Daily.ini` |
+| Cache | `%LOCALAPPDATA%\DHHGroundControl\DHHGroundControl Daily` |
+| savePath mặc định | `Documents\DHHGroundControl Daily` (trong OneDrive trên máy này) |
+| AppData, ParamCache | `%APPDATA%\DHHGroundControl\DHHGroundControl Daily\...` (suy ra theo `applicationName`, chưa kiểm riêng) |
 
-- Trên máy này Documents nằm trong OneDrive, nên nội dung savePath sẽ đồng bộ lên cloud. Cần đổi savePath ra ngoài OneDrive (kế hoạch Phase 5).
+Đường dẫn chế độ test (T1, từ chương trình thử Qt): INI `%APPDATA%\DHHGroundControl\DHHGroundControl.ini`; AppData/ParamCache `%APPDATA%\DHHGroundControl\DHHGroundControl\...`; Cache/AppConfig `%LOCALAPPDATA%\DHHGroundControl\DHHGroundControl\...`.
+
+- Trên máy này Documents nằm trong OneDrive, nên nội dung savePath mặc định sẽ đồng bộ lên cloud.
+- Phase 5a (chế độ thường, build Debug `W:\build-dhh`, script `W:\.dhh-work\p5\`, log `p5\run.log`, snapshot `p5\pre`, `p5\post`, bằng chứng cục bộ ngoài git):
+  - Lần 1 (INI ghi nhầm tên): FAIL. App tạo `Documents\DHHGroundControl Daily` trong OneDrive (10 thư mục rỗng, 0 file; đã xóa theo đồng ý của người dùng) và AutoConnect UDP mở link "UDP Link (AutoConnect)" (bind lỗi "The address is protected", không có xe nối).
+  - Lần 2 (INI Daily có `[General] savePath=W:/.dhh-work/p5/data` và 5 khóa `[AutoConnect]` = false): hash `DHHVSP.prefs` không đổi; `%APPDATA%\DHHRCLab`, các mẫu tên Temp và cache ngoài whitelist (`qtshadercache*`, `D3DSCache`) không đổi, không có `QGCMapCache*`; không tạo thư mục trong Documents (script báo một mục là mtime `%LOCALAPPDATA%\Temp`, do thư mục `Temp\claude` của công cụ Claude Code, không phải app); đóng bằng `CloseMainWindow`, thoát sạch, không lock hay `.mavlink`; với `--logging:Comms.LinkManager` có 0 dòng nối link.
+  - Cách làm cho máy mới: chạy app một lần để nó tạo INI Daily, hoặc tạo INI đúng tên trước; đặt savePath ngoài OneDrive và tắt AutoConnect trong INI trước khi cắm thiết bị.
+  - Chưa kiểm: MockLink, SITL, AI widget trên giao diện, tile bản đồ và version check (không kiểm nội dung mạng; build Daily có thể bỏ version check, không kết luận). Hộp "Preferences" lần đầu vẫn hiện vì chưa chọn (suy ra từ `MainWindow.qml:31-33`, chưa quan sát).
 - Đặt TEMP/TMP riêng chỉ đổi thư mục Temp, không đổi AppData hay Documents.
 - Snapshot trước/sau (T5, chạy ở chế độ test): hash `DHHVSP.prefs` (dự án khác, cùng máy) không đổi; `%APPDATA%\DHHRCLab` không đổi; trong `%TEMP%` mặc định, các mẫu tên app dùng (`*.mavlink`, `qgc-*.lock`, `titan_voice_input.wav`, `qgc_translated_metadata.json`, `*_unittest_*`) không đổi, còn mtime thư mục Temp, `%LOCALAPPDATA%\cache` và `D3DSCache` có đổi (cache shader dùng chung, không rõ tiến trình nào gây ra); dữ liệu mới chỉ nằm dưới `DHHGroundControl`. Kết quả này chưa áp dụng cho chế độ thường.
 
 Rủi ro còn lại (chưa xử lý, không sửa mã):
 
-- Bộ gỡ cài NSIS chạy `RMDir /r "$APPDATA\<ORG>"` (`cmake/install/CPack/CreateCPackNSIS.cmake:166`). Phải giữ org riêng và không build hay chạy installer cho DHH.
-- `_wipeOldCaches` xóa `%LOCALAPPDATA%\cache\QGCMapCache55|100|300` (`src/QtLocationPlugin/QGeoFileTileCacheQGC.cpp:163-172`). Hiện các thư mục này không tồn tại.
+- Bộ gỡ cài NSIS chạy `RMDir /r "$APPDATA\<ORG>"` (`cmake/install/CPack/CreateCPackNSIS.cmake:167`). Phải giữ org riêng và không build hay chạy installer cho DHH.
+- `_wipeOldCaches` xóa `%LOCALAPPDATA%\cache\QGCMapCache55|100|300` (`src/QtLocationPlugin/QGeoFileTileCacheQGC.cpp:163-173`) đệ quy khi khởi động. Máy này không có các thư mục đó; máy có QGC thật sẽ mất cache bản đồ của QGC.
 - Chế độ thường nhặt hoặc xóa `*.mavlink` mồ côi trong Temp (`src/Comms/MAVLinkProtocol.cc:388-415`). Một số file tên cố định nằm trong Temp, ví dụ `titan_voice_input.wav` (`src/AI/AIChatController.cc:1619-1620`). Dùng TEMP riêng để tránh.
 - TitanUpdater trỏ tới repo Titan (`src/TitanUpdater/TitanUpdater.cc:30`) và có thể tải rồi chạy installer Titan. Không dùng mục Help/Update.
 - Cache shader Qt `%LOCALAPPDATA%\cache\qtshadercache-*` dùng chung cho mọi app Qt.
