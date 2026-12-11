@@ -35,11 +35,13 @@ Tiến độ công việc trong repo này (các "Phase" của phiên làm việc
 
 - Phase 4 (tách thư mục dữ liệu): đã làm và đã kiểm bằng chạy thật ở chế độ test; xem mục "Dữ liệu cục bộ và cô lập". Đường dẫn chế độ thường của Phase 4 ghi thiếu hậu tố " Daily", đã sửa ở Phase 5a.
 - Phase 5 (5a chế độ thường và 5b MockLink, 2026-12-11): đã chạy thật, các kiểm tra cô lập đạt, một số mục đạt có điều kiện; xem mục "Dữ liệu cục bộ và cô lập". Chờ duyệt.
+- Phase 7 (đang làm): PR #2 (https://github.com/mrhim08/DHHGroundControl/pull/2, vào `master`, chưa merge); bản Release Daily cho hiện trường (đã build và cài, chưa chạy thử); Usage Tips của AI chuyển sang câu hỏi chỉ đọc. Xem mục "Bản Release cho hiện trường".
 - SITL thật qua WSL2: đã bỏ theo quyết định của người dùng 2026-12-11. SITL, setup và tuning làm bằng DHHPlanner; DHHGroundControl dùng khi bay thực tế ngoài hiện trường. Kiểm thử app dùng MockLink như Phase 5.
 
 ## Remote, nhánh và sync
 
-- Remote: `origin` = `mrhim08/DHHGroundControl` (private); `titan` = `Titan-Dynamics/TitanGroundControl`; `upstream` = `mavlink/qgroundcontrol`.
+- Remote: `origin` = `mrhim08/DHHGroundControl` (PUBLIC, kiểm bằng `gh repo view` ngày 2026-12-11); `titan` = `Titan-Dynamics/TitanGroundControl`; `upstream` = `mavlink/qgroundcontrol`.
+- Vì repo public, không ghi đường dẫn máy, email hay tên dự án khác vào tài liệu và PR.
 - Nhánh chính là `master` (theo Titan).
 - Baseline: tag local `dhh-baseline-2026-12-09` = `cab53fc87663` (`titan/master`, TitanGroundControl v1.1.0). Upstream tại thời điểm đó: `fa62c7453`, merge-base `c535d1de`.
 - Chỉ sync qua `titan`. `upstream` chỉ để tham chiếu. Không merge tự động.
@@ -73,7 +75,7 @@ Mục này bổ sung cho "Remote, nhánh và sync" ở trên (tag `pre-sync`, ro
 
 ### Danh sách móc
 
-Lấy bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD` (kiểm ngày 2026-12-11, 13 file).
+Lấy bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD` (kiểm ngày 2026-12-11, 13 file). Phase 7 thêm 2 móc nên hiện là 15 file. Con số này tính cả file chưa commit: dùng `git diff --name-only $(git merge-base HEAD titan/master)` (không có `HEAD` ở cuối) và cộng file untracked `test/AI/AISettingsReadOnlyTipsTest.cmake`.
 
 File của Titan bị sửa:
 
@@ -84,10 +86,12 @@ File của Titan bị sửa:
 - `src/FlyView/AIChatWidget.qml`: ẩn nút Execute và thêm nhãn "AI read-only" khi `readOnly`.
 - `test/CMakeLists.txt`: một dòng `add_subdirectory(AI)`.
 - `.gitattributes`: một dòng `*.ascii text eol=lf`.
+- `src/AppSettings/AISettings.qml`: hai câu hỏi Usage Tips (dòng 133 và 140) đổi sang câu hỏi chỉ đọc.
 
 File riêng của DHH:
 
 - `test/AI/AIChatControllerTest.cc`, `test/AI/AIChatControllerTest.h`, `test/AI/CMakeLists.txt`: test chứng minh khóa AI.
+- `test/AI/AISettingsReadOnlyTipsTest.cmake`: test chạy bằng `add_test` (nhãn Unit), fail ở bản Usage Tips cũ và pass ở bản mới.
 - `CHANGES.md`: ghi thay đổi DHH so với baseline.
 - `DHH_AGENTS.md`: file này.
 
@@ -140,7 +144,7 @@ Phân loại của Phase 2c, đối chiếu bằng tên test (chưa đối chi�
 
 ## Ranh giới an toàn
 
-- Không nối flight controller hoặc xe thật. Chỉ dùng SITL.
+- Không nối flight controller hoặc xe thật. Chỉ dùng mô phỏng (MockLink; SITL của công cụ khác nếu được duyệt riêng).
 - Không chạy binary đã build khi chưa chắc nó không ghi vào thư mục dữ liệu của app khác. Titan và QGC có thể dùng chung vị trí QSettings và thư mục dữ liệu nếu tên app trùng. Phải kiểm trước, bằng cách đọc mã và cấu hình, không đọc registry hay file cấu hình người dùng.
 - Không đọc hay in giá trị API key thật, kể cả trong log và báo cáo.
 - Không làm việc khó hoàn tác (xóa dữ liệu, đổi cấu hình hệ thống, đẩy ra ngoài) khi chưa được duyệt.
@@ -172,8 +176,8 @@ Phát hiện Phase 5a: build mặc định định nghĩa `QGC_DAILY_BUILD` (`sr
   - Cô lập: A1 hash `DHHVSP.prefs` không đổi; A2 đạt; A3 đạt (các mục đổi ngoài app: mtime `%LOCALAPPDATA%\Temp`, `%USERPROFILE%\.claude.json`, `%USERPROFILE%\.codex`, của các phiên Claude Code/Codex chạy song song; mã nguồn không nhắc các đường dẫn này); A4 đạt; A5 đạt (chỉ có link "ArduCopter MockLink", 3 kênh cho một link theo `MockLink.cc:535-547`, không có link AutoConnect). Hạn chế của A5: tên link chỉ lộ trong log khi ngắt hoặc lỗi (`LinkManager.cc:309` và các dòng retry), nên link còn mở lúc thoát không được đếm.
   - Chức năng: B1 telemetry (GPS 8, pin 55%, heading) đạt; B2 bảng tham số tải đủ, chỉ xem, đạt; B3 khung Titan AI có nhãn "AI read-only" và không có nút Execute, đạt có điều kiện vì chưa có key nên chưa thấy action bị chặn trên UI; B4 đạt bằng đọc mã (`AIChatController.cc:210-223`, `:1026-1039`, `:1142-1145`, `:1496-1502`, `kReadOnly` ở `AIChatController.h:75`, CMakeCache `DHH_AI_VEHICLE_COMMANDS=OFF`); B5 không arm, không ghi tham số, đạt có điều kiện (dựa trên ảnh chụp, không có log).
   - Cách làm: bật `showAIChatWidget` trong INI Daily. Phải bấm "Stop One MockLink" trước khi đóng app (xe đang nối thì app hỏi xác nhận khi đóng; suy ra từ `src/MainWindow/MainWindow.qml:273-318`, chưa quan sát).
-  - Mạng (soát bằng đọc mã, chưa bắt gói tin): tra firmware ArduPilot qua HTTP khi nối xe, chỉ hiển thị (`APMFirmwarePlugin.cc:1124`); tile Google qua HTTP (`GoogleMapProvider.h:43`); `QGCVersionCheck` không chạy ở bản Daily (`QGCApplication.cc:377-379`), tức app không GET `.version.txt` ở chế độ thường của build này; TitanUpdater chỉ chạy từ Help. INI có `PublicLog=true`; chưa kiểm có tự tải log lên `logs.px4.io` không.
-  - Chưa kiểm: hành vi chặn action của AI trên giao diện khi có key, nội dung mạng thực tế, tải log lên `logs.px4.io`.
+  - Mạng (soát bằng đọc mã, chưa bắt gói tin): tra firmware ArduPilot qua HTTP khi nối xe, chỉ hiển thị (`APMFirmwarePlugin.cc:1124`); tile Google qua HTTP (`GoogleMapProvider.h:43`); `QGCVersionCheck` không chạy ở bản Daily (`QGCApplication.cc:377-379`), tức app không GET `.version.txt` ở chế độ thường của build này; TitanUpdater chỉ chạy từ Help. INI có `PublicLog=true`; đã kiểm ở Phase 7: tự tải log lên chỉ áp dụng cho PX4, cần có email và phải bật ghi log, ArduPilot không bị.
+  - Chưa kiểm: hành vi chặn action của AI trên giao diện khi có key, nội dung mạng thực tế.
 - Quy tắc cho script: không bao giờ in hay sao lưu INI có key. `write-ini.ps1` dừng với lỗi (mã thoát thực tế là 1 do `Write-Error` và `$ErrorActionPreference = Stop`) nếu INI có `[AI]` hoặc khóa giống key/token/secret. Nhóm `[AI]` luôn bị chặn. INI Daily có khóa `RateKey` (giá trị `notset`) nên phải chạy với `-AllowKeys RateKey`.
 - Đặt TEMP/TMP riêng chỉ đổi thư mục Temp, không đổi AppData hay Documents.
 - Snapshot trước/sau (T5, chạy ở chế độ test): hash `DHHVSP.prefs` (dự án khác, cùng máy) không đổi; `%APPDATA%\DHHRCLab` không đổi; trong `%TEMP%` mặc định, các mẫu tên app dùng (`*.mavlink`, `qgc-*.lock`, `titan_voice_input.wav`, `qgc_translated_metadata.json`, `*_unittest_*`) không đổi, còn mtime thư mục Temp, `%LOCALAPPDATA%\cache` và `D3DSCache` có đổi (cache shader dùng chung, không rõ tiến trình nào gây ra); dữ liệu mới chỉ nằm dưới `DHHGroundControl`. Kết quả này chưa áp dụng cho chế độ thường.
@@ -188,8 +192,64 @@ Rủi ro còn lại (chưa xử lý, không sửa mã):
 
 Rủi ro bảo mật do 09 soát (chưa sửa; sửa mã cần quyết định riêng):
 
-- Trung bình: terrain đặt `VerifyNone` khi `QT_DEBUG` (`src/Terrain/Providers/TerrainQueryCopernicus.cc:90-94`). UDP AutoConnect bind AnyIPv4 (`src/Comms/UDPLink.cc:347`, `:465-472`) nên máy trong LAN giả được xe; khi dùng SITL thì nối link thủ công tới 127.0.0.1. API key lưu plaintext trong INI (`src/Settings/AISettings.cc:7-8`).
-- Thấp: camera ghép vendor/model từ MAVLink vào đường dẫn và tải URL với `VerifyNone` (`src/Camera/VehicleCameraControl.cc:116-122`, `:2240-2243`). AI gửi vị trí xe sang Anthropic mặc định (`AI.SettingsGroup.json:43`). Tham số airframe tải về không được kiểm (`APMAirframeComponentController.cc:105`, `:137`).
+Cập nhật Phase 7 (chưa sửa mã). Các kết luận dưới đây có được bằng đọc mã và CMakeCache, chưa chạy binary Release. Bản đề xuất gửi Titan nằm ở `.dhh-work/p7/titan-security-proposal.md` (chỉ soạn, chưa gửi; việc gửi cần người dùng duyệt).
+
+Đã hết ở bản Release (kiểm bằng đọc mã và CMakeCache, chưa chạy binary Release):
+
+- Terrain `VerifyNone`: chỉ có khi `QT_DEBUG` (`src/Terrain/Providers/TerrainQueryCopernicus.cc:90-94`). Release build với `QT_NO_DEBUG` nên không còn. Bản Debug vẫn dính.
+
+Còn ở bản Release:
+
+- PX4 firmware tải qua HTTP rồi flash (`src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc:354-358`). ArduPilot dùng HTTPS.
+- UDP bind AnyIPv4 (`src/Comms/UDPLink.cc:347`, `:465-472`), kể cả link UDP thủ công, không chỉ AutoConnect. Máy trong cùng mạng giả được xe và nhận được lưu lượng GCS. Cấu hình không xóa được rủi ro này. Khi dùng SITL (hoặc SITL của công cụ khác nếu được duyệt) thì nối link thủ công tới 127.0.0.1.
+- TitanUpdater gọi GitHub của Titan mỗi lần mở trang Help và mời cài installer Titan, loại không có khóa AI (`src/TitanUpdater/TitanHelpSection.qml:63-66`, `src/TitanUpdater/TitanUpdater.cc:30`).
+- NTRIP mặc định không TLS (`src/Settings/NTRIP.SettingsGroup.json:59-64`): mật khẩu Basic và vị trí đi rõ.
+- Camera `VerifyNone` (`src/Camera/VehicleCameraControl.cc:2243`) và đường dẫn ghép từ dữ liệu xe (`:116-122`, `:2197`).
+- Tile Google và các nhà cung cấp khác qua HTTP (`src/QtLocationPlugin/Providers/GoogleMapProvider.h:43`).
+- Kiểm phiên bản ArduPilot qua HTTP, chỉ hiển thị (`src/FirmwarePlugin/APM/APMFirmwarePlugin.cc:1124`).
+- Tham số airframe tải về không được kiểm (`src/AutoPilotPlugins/APM/APMAirframeComponentController.cc:105`, `:137`).
+- Key AI và `ntripPassword` lưu plaintext trong INI (`src/Settings/AISettings.cc:7-8`, `src/Settings/NTRIP.SettingsGroup.json:35`). Người dùng chọn chỉ cảnh báo, không dùng Credential Manager.
+- `includeVehicleState` mặc định bật, gửi vị trí xe sang Anthropic (`src/Settings/AI.SettingsGroup.json:39-44`).
+
+Đã kiểm, không có vấn đề (bằng đọc mã và CMakeCache, chưa chạy binary Release):
+
+- NTRIP `ignoreSslErrors`: chỉ khi người dùng bật, có pin TOFU.
+- Hàm trợ giúp không an toàn trong `QGCNetworkHelper`: không có nơi gọi.
+- Kiểm phiên bản QGC: tắt ở bản Daily (`src/QGCApplication.cc:377-379`).
+- `PublicLog=true` trong INI (đã kiểm xong): `MAVLinkLogManager` tự tải log lên chỉ áp dụng cho PX4, cần có email và cần bật ghi log. ArduPilot không bị ảnh hưởng.
+- ADSB qua internet: mặc định tắt.
+
+Cách ứng phó khi dùng ngoài hiện trường: xem mục "Hướng dẫn an toàn ngoài hiện trường".
+
+## Bản Release cho hiện trường
+
+Bản dùng để bay thực tế. Build Release, bản Daily, không đóng gói. Đã build và cài; chưa chạy binary Release (bước boot test làm sau).
+
+Cách build (3 script trong `.dhh-work\p7\`, ngoài git, chạy theo thứ tự):
+
+1. `configure-rel.cmd`: configure vào `build-dhh-rel` với `-DCMAKE_BUILD_TYPE=Release -DQGC_BUILD_TESTING=OFF -DQGC_APP_NAME=DHHGroundControl -DQGC_ORG_NAME=DHHGroundControl -DDHH_AI_VEHICLE_COMMANDS=OFF`. Lần đo: 264 s.
+2. `build-rel.cmd`: `cmake --build build-dhh-rel --parallel`. Lần đo: 778 s.
+3. `install-rel.cmd`: `cmake --install build-dhh-rel --prefix deploy-dhh --config Release`. Lần đo: 26 s.
+
+Kết quả: thư mục `deploy-dhh`, file chạy `deploy-dhh\bin\DHHGroundControl.exe`, 1449 file, 537 MB (đếm bằng cách liệt kê file; dung lượng theo lần đo ban đầu).
+
+- `cmake --install` ở đây chỉ chạy windeployqt. Không chạy CPack, không chạy NSIS, không tải gì từ mạng.
+- Không dùng NSIS: bộ gỡ cài chạy `RMDir /r "$APPDATA\<ORG>"` (xem "Rủi ro còn lại"). Không build hay chạy installer cho DHH. Chạy thẳng từ `deploy-dhh`.
+- Daily so với Stable: giữ Daily (`QGC_STABLE_BUILD` mặc định OFF). Lý do: đường dẫn dữ liệu đã được kiểm và cô lập cho tên `DHHGroundControl Daily` (xem "Dữ liệu cục bộ và cô lập"), và `QGCVersionCheck` không chạy ở Daily (`src/QGCApplication.cc:377-379`). Bản Stable đổi tên ứng dụng nên đường dẫn dữ liệu của Phase 5 không còn đúng, và chưa được kiểm.
+- MockLink chỉ có trong bản Debug. Bản Release không dùng được để thử bằng MockLink.
+- Release cần `DHH_AI_VEHICLE_COMMANDS:BOOL=OFF`. Kiểm trong CMakeCache của `build-dhh-rel` trước khi dùng.
+- Việc kế tiếp: boot test bản Release (chưa làm).
+
+## Hướng dẫn an toàn ngoài hiện trường
+
+Dựa trên các rủi ro "còn ở bản Release" ở trên. Bản Release chưa được chạy thử ngoài hiện trường.
+
+1. Không flash firmware khi đang dùng wifi công cộng (PX4 tải qua HTTP).
+2. Tắt AutoConnect UDP chỉ giảm rủi ro. Link UDP thủ công vẫn bind mọi địa chỉ, nên ưu tiên USB/serial và chặn bằng Firewall. Đặt Windows Firewall profile Public để chặn UDP đi vào.
+3. Không bấm Download hay Install ở trang Help (TitanUpdater).
+4. Tắt "Include Vehicle State". Với NTRIP thì bật TLS hoặc dùng đường 4G riêng.
+5. Tải sẵn bản đồ và terrain offline trước khi ra hiện trường.
+6. Key AI lưu plaintext trong INI: không chép INI ra ngoài, không chia sẻ.
 
 ## Ranh giới AI
 

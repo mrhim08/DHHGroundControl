@@ -37,3 +37,11 @@ Các thay đổi của DHH so với baseline `dhh-baseline-2026-12-09` (TitanGro
 ## 5. Phase 6 (2026-12-11)
 
 - Thêm quy trình lấy cập nhật từ Titan; bỏ SITL theo quyết định 2026-12-11. Danh sách 13 file móc (kiểm 2026-12-11) ở `DHH_AGENTS.md` mục "Lấy cập nhật từ Titan".
+
+## 6. Phase 7 (đang làm)
+
+- Usage Tips chỉ đọc: `src/AppSettings/AISettings.qml` (dòng 133 và 140) đổi sang câu hỏi chỉ đọc. Test `test/AI/AISettingsReadOnlyTipsTest.cmake`, đăng ký trong `test/AI/CMakeLists.txt` (`add_test`, nhãn Unit); fail ở bản cũ, pass ở bản mới.
+- Bản Release Daily cho hiện trường: build bằng 3 script ngoài git, kết quả ở `deploy-dhh` (1449 file); không dùng NSIS; chưa chạy binary. Xem `DHH_AGENTS.md` mục "Bản Release cho hiện trường".
+- Soát bảo mật bản Release và hướng dẫn hiện trường: xem `DHH_AGENTS.md`. Terrain `VerifyNone` đã hết ở Release; các mục khác còn, chưa sửa mã. Bản đề xuất gửi Titan đã soạn, chưa gửi.
+- PR #2: https://github.com/mrhim08/DHHGroundControl/pull/2, vào `master`, chưa merge.
+- Danh sách móc tăng từ 13 lên 15 file.
