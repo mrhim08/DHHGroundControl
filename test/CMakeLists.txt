@@ -67,6 +67,7 @@ target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE QGCTestTiming)
 
 add_subdirectory(UnitTestFramework)
 add_subdirectory(ADSB)
+add_subdirectory(AI)
 add_subdirectory(AnalyzeView)
 add_subdirectory(AutoPilotPlugins)
 add_subdirectory(Camera)

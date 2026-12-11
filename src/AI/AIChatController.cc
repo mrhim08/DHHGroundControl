@@ -206,6 +206,22 @@ void AIChatController::executeCommand(int messageIndex, bool userInitiated)
 
     QVariantList actions = message->actions();
 
+    // Read-only lock: one action outside the allowlist rejects the whole message, so nothing runs
+    if (kReadOnly) {
+        QStringList blocked;
+        for (const QVariant& actionVar : actions) {
+            const QString actionName = actionVar.toMap()["action"].toString();
+            if (!_isReadOnlyAllowed(actionName)) {
+                blocked << actionName;
+            }
+        }
+        if (!blocked.isEmpty()) {
+            qCWarning(AIChatControllerLog) << "AI read-only: rejected message with actions outside allowlist:" << blocked;
+            message->setCommandStatus(CommandStatus::Failed);
+            return;
+        }
+    }
+
     // Check if all new actions are non-disruptive (can run without cancelling current flight)
     bool allNonDisruptive = _isExecutingQueue;
     if (allNonDisruptive) {
@@ -374,7 +390,7 @@ void AIChatController::_executeNextAction()
 
     // Handle wait/delay action - no vehicle command, just a timed delay
     if (currentAction.action == "wait") {
-        int durationMs = qRound(currentAction.parameters.value("duration_s", 5).toDouble() * 1000);
+        int durationMs = qRound(qBound(0.0, currentAction.parameters.value("duration_s", 5).toDouble(), 600.0) * 1000);
         qCDebug(AIChatControllerLog) << "  -> Waiting for" << durationMs << "ms before next action";
         _actionQueue.removeFirst();
 
@@ -393,7 +409,7 @@ void AIChatController::_executeNextAction()
     // Handle async_wait - starts a timer then immediately executes the next action.
     // When the timer fires, it skips the currently running action and proceeds to the one after it.
     if (currentAction.action == "async_wait") {
-        int durationMs = qRound(currentAction.parameters.value("duration_s", 5).toDouble() * 1000);
+        int durationMs = qRound(qBound(0.0, currentAction.parameters.value("duration_s", 5).toDouble(), 600.0) * 1000);
         qCDebug(AIChatControllerLog) << "  -> Async wait for" << durationMs << "ms, proceeding to next action immediately";
         _actionQueue.removeFirst();
 
@@ -713,10 +729,18 @@ void AIChatController::_sendToClaudeAPI(const QString& userMessage)
     QJsonArray systemArray;
     QJsonObject staticPrompt;
     staticPrompt["type"] = "text";
-    staticPrompt["text"] = QString::fromLatin1(kAIKnowledgeBase1)
-        + QString::fromLatin1(kAIKnowledgeBase2)
-        + QString::fromLatin1(kAIKnowledgeBase3)
-        + QString::fromLatin1(kAISystemPrompt);
+    if (kReadOnly) {
+        // Read-only prompt: filtered knowledge base plus a prompt with no command schema
+        staticPrompt["text"] = aiKnowledgeReadOnly(kAIKnowledgeBase1)
+            + aiKnowledgeReadOnly(kAIKnowledgeBase2)
+            + aiKnowledgeReadOnly(kAIKnowledgeBase3)
+            + QString::fromUtf8(kAIReadOnlyPrompt);
+    } else {
+        staticPrompt["text"] = QString::fromLatin1(kAIKnowledgeBase1)
+            + QString::fromLatin1(kAIKnowledgeBase2)
+            + QString::fromLatin1(kAIKnowledgeBase3)
+            + QString::fromLatin1(kAISystemPrompt);
+    }
     staticPrompt["cache_control"] = QJsonObject{{"type", "ephemeral"}};
     systemArray.append(staticPrompt);
 
@@ -965,7 +989,7 @@ void AIChatController::_processAIResponse(const QByteArray& responseData)
     if (parseError.error != QJsonParseError::NoError || !aiDoc.isObject()) {
         qCDebug(AIChatControllerLog) << "AI response is not JSON, showing as text. Parse error:" << parseError.errorString();
         // If not valid JSON, just show the text response
-        _addMessage(MessageRole::Assistant, textContent);
+        _addMessage(MessageRole::Assistant, kReadOnly ? QStringLiteral("[AI read-only] ") + textContent : textContent);
         return;
     }
 
@@ -996,6 +1020,22 @@ void AIChatController::_processAIResponse(const QByteArray& responseData)
         actionEntry["parameters"] = aiResponse["parameters"].toObject().toVariantMap();
         actionsList.append(actionEntry);
         qCDebug(AIChatControllerLog) << "Parsed single action:" << actionEntry["action"].toString();
+    }
+
+    // Read-only lock: drop every action right after parsing. Nothing from the model reaches executeCommand.
+    if (kReadOnly) {
+        if (!actionsList.isEmpty()) {
+            QStringList droppedNames;
+            for (const QVariant& actionVar : actionsList) {
+                droppedNames << actionVar.toMap()["action"].toString();
+            }
+            qCWarning(AIChatControllerLog) << "AI read-only: dropped" << droppedNames.count() << "action(s):" << droppedNames;
+            const QString prefix = QStringLiteral("[AI read-only: no command sent]");
+            message = message.isEmpty() ? prefix + QLatin1Char(' ') + tr("Titan AI can only explain, it cannot control the vehicle.")
+                                        : prefix + QLatin1Char(' ') + message;
+            actionsList.clear();
+        }
+        confirmationNeeded = false;
     }
 
     // Log parsed actions in readable format
@@ -1098,6 +1138,12 @@ void AIChatController::_speakMessage(const QString& text)
 
 bool AIChatController::_executeVehicleCommand(const QString& action, const QVariantMap& parameters)
 {
+    // Read-only lock: the first gate for every vehicle command
+    if (kReadOnly && !_isReadOnlyAllowed(action)) {
+        qCWarning(AIChatControllerLog) << "AI read-only: blocked vehicle command:" << action;
+        return false;
+    }
+
     if (!_vehicle) {
         qCWarning(AIChatControllerLog) << "  [VEHICLE CMD] FAILED - No vehicle connected";
         return false;
@@ -1445,6 +1491,14 @@ bool AIChatController::_isDangerousCommand(const QString& action)
         "arm", "disarm", "takeoff", "emergency_stop"
     };
     return dangerousCommands.contains(action);
+}
+
+bool AIChatController::_isReadOnlyAllowed(const QString& action)
+{
+    static const QStringList allowed = {
+        "get_parameter", "wait", "async_wait"
+    };
+    return allowed.contains(action);
 }
 
 bool AIChatController::voiceInputAvailable() const
