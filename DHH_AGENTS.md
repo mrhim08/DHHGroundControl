@@ -31,6 +31,11 @@ Nguồn: `_program/MASTER_ROADMAP.md:14`.
 
 Blocker mở: D3 (toolchain), D5 (chưa có bộ nhận diện chính thức), T1 (Titan AI ra được lệnh bay). Chi tiết ở `_program/BLOCKERS.md`.
 
+Tiến độ công việc trong repo này (các "Phase" của phiên làm việc, khác với bảng pha chương trình ở trên):
+
+- Phase 4 (tách thư mục dữ liệu): đã làm và đã kiểm bằng chạy thật ở chế độ test; xem mục "Dữ liệu cục bộ và cô lập". Chưa kiểm chế độ thường (không phải `--unittest`/`--simple-boot-test`) và chưa kiểm SITL.
+- Phase 5 (chưa làm, người dùng đã xác nhận kế hoạch): chạy app ở chế độ thường trong tài khoản hiện tại với TEMP/TMP riêng, đổi savePath trong Settings ra ngoài OneDrive, không sửa mã, snapshot và hash trước/sau. WSL2 cho SITL cần duyệt riêng.
+
 ## Remote, nhánh và sync
 
 - Remote: `origin` = `mrhim08/DHHGroundControl` (private); `titan` = `Titan-Dynamics/TitanGroundControl`; `upstream` = `mavlink/qgroundcontrol`.
@@ -73,7 +78,25 @@ python tools\configure.py -S . -B build -G Ninja -t Release -- -DQGC_ENABLE_GST_
 cmake --build build --config Release --parallel
 ```
 
-Không cài phần mềm cấp máy (Qt, Visual Studio, CMake, NSIS) khi chưa được anh duyệt. Môi trường ảo (venv) trong thư mục dự án thì được. Mọi thư mục build đặt trong `build/` (đã bị gitignore).
+Không cài phần mềm cấp máy (Qt, Visual Studio, CMake, NSIS) khi chưa được anh duyệt. Môi trường ảo (venv) trong thư mục dự án thì được. Thư mục build đặt trong `build/` hoặc `build-dhh/` (cả hai bị `.gitignore` bằng mẫu `build*/`).
+
+### Build DHH đã dùng (Phase 4, đã chạy thật)
+
+- Cờ configure, không sửa mã nguồn, không đổi branding (D5 vẫn mở): `-DQGC_APP_NAME=DHHGroundControl -DQGC_ORG_NAME=DHHGroundControl`. Cache có `QGC_APP_NAME:STRING=DHHGroundControl`, `QGC_ORG_NAME:STRING=DHHGroundControl`, `DHH_AI_VEHICLE_COMMANDS:BOOL=OFF`.
+- Thư mục build riêng: `W:\build-dhh` (W: là ổ `subst` của đường dẫn worktree).
+- Script nằm trong `.dhh-work\` (bị git loại trừ, không có trong repo): `configure-dhh.cmd`, `build-dhh.cmd`, `p4\env-dhh.cmd` (đặt TEMP/TMP về `W:\.dhh-work\p4\tmp`), `p4\test-dhh.cmd`, `p4\simpleboot-dhh.cmd`, `p4\snapshot.ps1`.
+- Test (chạy qua ctest): `ctest -N` liệt kê 359 test, giống bản cũ. `-L Unit` 341/358, 17 test fail đều nằm trong danh sách đã biết (xem "Test fail đã biết" dưới đây). `LoggingQmlBindingTest`: lần chạy Phase 4 pass; ở Phase 2 từng fail (cửa sổ chờ 500 ms < chu kỳ flush 1000 ms, `LoggingQmlBindingTest.cc:89`, `LogManager.h:117`), xem `.dhh-work\p4\loggingqml-ctest.txt`. `AIChatControllerTest` pass 3/3 (log: `.dhh-work\p4\aichat-ctest.txt`).
+- `--simple-boot-test`: exit 0 (log: `.dhh-work\p4\simpleboot2.log`, dòng EXITCODE). Lần chạy này ở chế độ test (tên `<app>_unittest_<pid>`, savePath ở Temp, không chạy `_initForNormalAppBoot`), nên KHÔNG chứng minh được chế độ thường.
+- Các log trên là bằng chứng cục bộ trong `.dhh-work\` (nằm ngoài git), không có trong repo.
+
+### Test fail đã biết trên Windows MSVC Debug
+
+Phân loại của Phase 2c, đối chiếu bằng tên test (chưa đối chiếu lại ở Phase 4). Danh sách dưới đây có 19 tên, trong khi các ghi chú khác nói 17-18 fail; chênh lệch do `LoggingQmlBindingTest` chập chờn và `TestBaseClassesTest` chỉ fail khi `-j 4`.
+
+- Nhóm A (môi trường, ổ `subst` W:): `QGCFileHelperTest`, `CMake.GitConfigureDepends`.
+- Nhóm B (sẵn có ở upstream/Titan trên Windows): `GeoTagControllerTest`, `QGCArchiveModelTest` (QUrl coi "C:" là scheme), `QGCCompressionTest`, `GStreamerEnvironmentTest`, `PlatformTest`, `BluetoothWorkerTest`, `GPSProtocolRuntimeTest`, `LoggingQmlBindingTest` (chập chờn), `JsonResourceAuditTest` (timeout), `CMake.CoverageProjectTargets`, `CMake.CoverageCleanWithoutGcovr`, `CMake.SanitizerProjectTargets`, `CMake.CoverageReleaseRequest`, `CMake.SanitizerReleaseRequest`, `CMake.MoccacheLauncherStable`.
+- Nhóm D (chưa rõ nguyên nhân): `NTRIPHttpSessionTest`, `TestBaseClassesTest` (chỉ fail khi `-j 4`).
+- `tools/run_tests.py:52` có `BINARY_NAME` viết cứng. Quy trình DHH dùng ctest nên không bị ảnh hưởng; không sửa file này.
 
 ## Ranh giới an toàn
 
@@ -81,6 +104,31 @@ Không cài phần mềm cấp máy (Qt, Visual Studio, CMake, NSIS) khi chưa �
 - Không chạy binary đã build khi chưa chắc nó không ghi vào thư mục dữ liệu của app khác. Titan và QGC có thể dùng chung vị trí QSettings và thư mục dữ liệu nếu tên app trùng. Phải kiểm trước, bằng cách đọc mã và cấu hình, không đọc registry hay file cấu hình người dùng.
 - Không đọc hay in giá trị API key thật, kể cả trong log và báo cáo.
 - Không làm việc khó hoàn tác (xóa dữ liệu, đổi cấu hình hệ thống, đẩy ra ngoài) khi chưa được duyệt.
+
+## Dữ liệu cục bộ và cô lập
+
+Mục tiêu: app DHH không đọc hay ghi dữ liệu của Titan, QGC hay dự án khác trên cùng máy (ví dụ `DHHVSP`, `DHHRCLab`).
+
+Đường dẫn app dùng, lấy từ chương trình thử Qt (T1), chưa lấy từ việc chạy app ở chế độ thường:
+
+| Loại | Đường dẫn |
+|---|---|
+| INI (QSettings) | `%APPDATA%\DHHGroundControl\DHHGroundControl.ini` |
+| AppData, ParamCache | `%APPDATA%\DHHGroundControl\DHHGroundControl\...` |
+| Cache, AppConfig | `%LOCALAPPDATA%\DHHGroundControl\DHHGroundControl\...` |
+| savePath chế độ thường | `Documents\DHHGroundControl` |
+
+- Trên máy này Documents nằm trong OneDrive, nên nội dung savePath sẽ đồng bộ lên cloud. Cần đổi savePath ra ngoài OneDrive (kế hoạch Phase 5).
+- Đặt TEMP/TMP riêng chỉ đổi thư mục Temp, không đổi AppData hay Documents.
+- Snapshot trước/sau (T5, chạy ở chế độ test): hash `DHHVSP.prefs` (dự án khác, cùng máy) không đổi; `%APPDATA%\DHHRCLab` không đổi; trong `%TEMP%` mặc định, các mẫu tên app dùng (`*.mavlink`, `qgc-*.lock`, `titan_voice_input.wav`, `qgc_translated_metadata.json`, `*_unittest_*`) không đổi, còn mtime thư mục Temp, `%LOCALAPPDATA%\cache` và `D3DSCache` có đổi (cache shader dùng chung, không rõ tiến trình nào gây ra); dữ liệu mới chỉ nằm dưới `DHHGroundControl`. Kết quả này chưa áp dụng cho chế độ thường.
+
+Rủi ro còn lại (chưa xử lý, không sửa mã):
+
+- Bộ gỡ cài NSIS chạy `RMDir /r "$APPDATA\<ORG>"` (`cmake/install/CPack/CreateCPackNSIS.cmake:166`). Phải giữ org riêng và không build hay chạy installer cho DHH.
+- `_wipeOldCaches` xóa `%LOCALAPPDATA%\cache\QGCMapCache55|100|300` (`src/QtLocationPlugin/QGeoFileTileCacheQGC.cpp:163-172`). Hiện các thư mục này không tồn tại.
+- Chế độ thường nhặt hoặc xóa `*.mavlink` mồ côi trong Temp (`src/Comms/MAVLinkProtocol.cc:388-415`). Một số file tên cố định nằm trong Temp, ví dụ `titan_voice_input.wav` (`src/AI/AIChatController.cc:1619-1620`). Dùng TEMP riêng để tránh.
+- TitanUpdater trỏ tới repo Titan (`src/TitanUpdater/TitanUpdater.cc:30`) và có thể tải rồi chạy installer Titan. Không dùng mục Help/Update.
+- Cache shader Qt `%LOCALAPPDATA%\cache\qtshadercache-*` dùng chung cho mọi app Qt.
 
 ## Ranh giới AI
 
@@ -137,7 +185,7 @@ Key và dữ liệu:
 
 ## Thương hiệu và giấy phép
 
-- Chưa đổi tên, logo, package trong mã vì chưa có bộ nhận diện chính thức (D5). Không sửa `QGC_APP_NAME`, package Android, icon cho tới khi có quyết định.
+- Chưa đổi tên, logo, package trong mã vì chưa có bộ nhận diện chính thức (D5). Không sửa trong mã nguồn giá trị mặc định của `QGC_APP_NAME` và các thông tin branding khác, package Android, icon cho tới khi có quyết định. Build DHH được phép đặt tên qua cờ configure `-DQGC_APP_NAME` và `-DQGC_ORG_NAME` (xem mục "Build và toolchain").
 - `_program/LICENSE_REGISTER.md` ghi QGC là "Apache-2.0 / GPL-3.0 dual", chưa xác minh. Việc cần kiểm trước P4.
 - Giữ nguyên `LICENSE`, `NOTICE` và credit của upstream và Titan.
 
