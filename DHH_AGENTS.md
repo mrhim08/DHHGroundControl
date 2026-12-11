@@ -35,7 +35,7 @@ Tiến độ công việc trong repo này (các "Phase" của phiên làm việc
 
 - Phase 4 (tách thư mục dữ liệu): đã làm và đã kiểm bằng chạy thật ở chế độ test; xem mục "Dữ liệu cục bộ và cô lập". Đường dẫn chế độ thường của Phase 4 ghi thiếu hậu tố " Daily", đã sửa ở Phase 5a.
 - Phase 5 (5a chế độ thường và 5b MockLink, 2026-12-11): đã chạy thật, các kiểm tra cô lập đạt, một số mục đạt có điều kiện; xem mục "Dữ liệu cục bộ và cô lập". Chờ duyệt.
-- SITL thật qua WSL2: chưa làm, cần duyệt riêng.
+- SITL thật qua WSL2: đã bỏ theo quyết định của người dùng 2026-12-11. SITL, setup và tuning làm bằng DHHPlanner; DHHGroundControl dùng khi bay thực tế ngoài hiện trường. Kiểm thử app dùng MockLink như Phase 5.
 
 ## Remote, nhánh và sync
 
@@ -44,16 +44,13 @@ Tiến độ công việc trong repo này (các "Phase" của phiên làm việc
 - Baseline: tag local `dhh-baseline-2026-12-09` = `cab53fc87663` (`titan/master`, TitanGroundControl v1.1.0). Upstream tại thời điểm đó: `fa62c7453`, merge-base `c535d1de`.
 - Chỉ sync qua `titan`. `upstream` chỉ để tham chiếu. Không merge tự động.
 
-Quy trình sync (theo `_program/README.md:26-33`):
+Các bước sync (fetch, nhánh, merge, build, test): xem mục "Lấy cập nhật từ Titan" bên dưới (gốc: `_program/README.md:26-33`). Ngoài ra:
 
-1. Tag mốc `pre-sync-YYYY-MM-DD`.
-2. `git switch -c sync/YYYY-MM-DD`.
-3. `git merge titan/master` (merge thường, giải xung đột bằng tay).
-4. Build và test trên nhánh sync.
-5. Cập nhật `UPSTREAM_REGISTRY.md` (do phiên chương trình làm, không phải agent dự án).
-6. Rollback bằng tag: `git reset --hard` chỉ cho nhánh cục bộ chưa push; nhánh đã push dùng `git revert -m 1 <merge>`.
+- Tag mốc `pre-sync-YYYY-MM-DD` trước khi merge.
+- Cập nhật `UPSTREAM_REGISTRY.md` (do phiên chương trình làm, không phải agent dự án).
+- Rollback bằng tag: `git reset --hard` chỉ cho nhánh cục bộ chưa push; nhánh đã push dùng `git revert -m 1 <merge>`.
 
-Khi merge từ Titan, áp dụng thêm bước audit ở mục "Syncing with Upstream" của `TITAN_AGENTS.md` (bước 4 và bước 6) cho các thay đổi của Titan. Giữ nguyên các thay đổi DHH ghi trong `CHANGES.md` (file này sẽ tạo khi có thay đổi mã đầu tiên).
+Khi merge từ Titan, áp dụng thêm bước audit ở mục "Syncing with Upstream" của `TITAN_AGENTS.md` (bước 4 và bước 6) cho các thay đổi của Titan. Giữ nguyên các thay đổi DHH ghi trong `CHANGES.md` (file đã có ở gốc repo).
 
 Quy tắc push:
 
@@ -62,6 +59,48 @@ Quy tắc push:
 - Không push lên `titan` hay `upstream`.
 - Không xóa nhánh hoặc tag khi chưa được duyệt.
 - Không đẩy tag của upstream lên `origin` (không dùng `--tags` hay `--follow-tags`), lý do như `TITAN_AGENTS.md` mục Syncing bước 8: tag `v*` của upstream làm sai phép tính phiên bản của workflow release.
+
+## Lấy cập nhật từ Titan
+
+Mục này bổ sung cho "Remote, nhánh và sync" ở trên (tag `pre-sync`, rollback, quy tắc push vẫn áp dụng, không nhắc lại). Nguồn mẫu: mục "Syncing with Upstream" trong `TITAN_AGENTS.md`. Titan dùng mục đó cho chiều Titan lấy từ upstream; DHH lấy từ Titan.
+
+### Nguyên tắc
+
+1. Ưu tiên cấu hình (cờ CMake, INI, công cụ ngoài như SITL) hơn sửa mã.
+2. Bắt buộc sửa mã thì đặt mã DHH ở file hoặc thư mục riêng. Trong file của Titan chỉ để móc tối thiểu.
+3. Mỗi móc trong file của Titan phải được ghi vào "Danh sách móc" dưới đây.
+4. Bản sửa lỗi chung (bảo mật, HTTP) nên đề xuất gửi lên Titan hoặc upstream. Việc gửi phải có người dùng duyệt.
+
+### Danh sách móc
+
+Lấy bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD` (kiểm ngày 2026-12-11, 13 file).
+
+File của Titan bị sửa:
+
+- `src/AI/AIChatController.cc`, `src/AI/AIChatController.h`: chốt khóa AI chỉ đọc (allowlist, xóa action, `readOnly`).
+- `src/AI/AIKnowledgeBase.h`: thêm `aiKnowledgeReadOnly()`.
+- `src/AI/AISystemPrompt.h`: thêm `kAIReadOnlyPrompt`.
+- `src/AI/CMakeLists.txt`: khai báo option `DHH_AI_VEHICLE_COMMANDS` (mặc định OFF) và định nghĩa biên dịch.
+- `src/FlyView/AIChatWidget.qml`: ẩn nút Execute và thêm nhãn "AI read-only" khi `readOnly`.
+- `test/CMakeLists.txt`: một dòng `add_subdirectory(AI)`.
+- `.gitattributes`: một dòng `*.ascii text eol=lf`.
+
+File riêng của DHH:
+
+- `test/AI/AIChatControllerTest.cc`, `test/AI/AIChatControllerTest.h`, `test/AI/CMakeLists.txt`: test chứng minh khóa AI.
+- `CHANGES.md`: ghi thay đổi DHH so với baseline.
+- `DHH_AGENTS.md`: file này.
+
+### Quy trình sync
+
+1. `git fetch --no-tags titan`. Không fetch tag: tag `v*` của Titan làm đổi phép tính phiên bản (`cmake/modules/Git.cmake`). Sau fetch, chạy `git rev-list --count HEAD..titan/master`. Bằng 0 thì Titan không có gì mới: dừng quy trình, không tạo tag `pre-sync`, không tạo nhánh (lần đo 2026-12-11: 0, `titan/master` `cab53fc87` đã nằm trong nhánh; xem `.dhh-work/p6/sync-dry.txt`, bằng chứng cục bộ ngoài git).
+2. Tag `pre-sync-YYYY-MM-DD` như quy trình ở trên. Tạo nhánh `sync/titan-YYYY-MM-DD` từ nhánh làm việc, rồi `git merge --no-ff --no-commit titan/master`.
+3. Gỡ xung đột theo ý định của DHH, không lấy nguyên một phía. Rà lại từng móc trong danh sách, kể cả móc không bị báo xung đột (mất móc âm thầm đã từng xảy ra ở Titan).
+4. Chạy `git diff --name-only titan/master` (so cây làm việc đang merge dở với `titan/master`, vì merge chưa commit nên lệnh dùng `HEAD` ở mục "Danh sách móc" sẽ so với HEAD cũ) và so với "Danh sách móc". Khác thì cập nhật danh sách.
+5. Kiểm `DHH_AI_VEHICLE_COMMANDS:BOOL=OFF` trong CMakeCache và test `AIChatControllerTest`. Làm thêm các điểm ở mục "Audit khi sync upstream/Titan".
+6. Build Debug, chạy test AI, rồi chạy `run-normal.ps1` trong `.dhh-work/p5/`.
+7. Commit `chore(sync): merge TitanGroundControl master`.
+8. Sau khi build và test đạt, fast-forward nhánh làm việc tới `sync/titan-YYYY-MM-DD`, rồi chỉ push nhánh làm việc lên `origin`. Không `--tags`, không push lên `titan` hay `upstream`, không force. Chỉ xóa nhánh sync khi người dùng duyệt.
 
 ## Build và toolchain
 
@@ -134,7 +173,7 @@ Phát hiện Phase 5a: build mặc định định nghĩa `QGC_DAILY_BUILD` (`sr
   - Chức năng: B1 telemetry (GPS 8, pin 55%, heading) đạt; B2 bảng tham số tải đủ, chỉ xem, đạt; B3 khung Titan AI có nhãn "AI read-only" và không có nút Execute, đạt có điều kiện vì chưa có key nên chưa thấy action bị chặn trên UI; B4 đạt bằng đọc mã (`AIChatController.cc:210-223`, `:1026-1039`, `:1142-1145`, `:1496-1502`, `kReadOnly` ở `AIChatController.h:75`, CMakeCache `DHH_AI_VEHICLE_COMMANDS=OFF`); B5 không arm, không ghi tham số, đạt có điều kiện (dựa trên ảnh chụp, không có log).
   - Cách làm: bật `showAIChatWidget` trong INI Daily. Phải bấm "Stop One MockLink" trước khi đóng app (xe đang nối thì app hỏi xác nhận khi đóng; suy ra từ `src/MainWindow/MainWindow.qml:273-318`, chưa quan sát).
   - Mạng (soát bằng đọc mã, chưa bắt gói tin): tra firmware ArduPilot qua HTTP khi nối xe, chỉ hiển thị (`APMFirmwarePlugin.cc:1124`); tile Google qua HTTP (`GoogleMapProvider.h:43`); `QGCVersionCheck` không chạy ở bản Daily (`QGCApplication.cc:377-379`), tức app không GET `.version.txt` ở chế độ thường của build này; TitanUpdater chỉ chạy từ Help. INI có `PublicLog=true`; chưa kiểm có tự tải log lên `logs.px4.io` không.
-  - Chưa kiểm: SITL thật (WSL2), hành vi chặn action của AI trên giao diện khi có key, nội dung mạng thực tế, tải log lên `logs.px4.io`.
+  - Chưa kiểm: hành vi chặn action của AI trên giao diện khi có key, nội dung mạng thực tế, tải log lên `logs.px4.io`.
 - Quy tắc cho script: không bao giờ in hay sao lưu INI có key. `write-ini.ps1` dừng với lỗi (mã thoát thực tế là 1 do `Write-Error` và `$ErrorActionPreference = Stop`) nếu INI có `[AI]` hoặc khóa giống key/token/secret. Nhóm `[AI]` luôn bị chặn. INI Daily có khóa `RateKey` (giá trị `notset`) nên phải chạy với `-AllowKeys RateKey`.
 - Đặt TEMP/TMP riêng chỉ đổi thư mục Temp, không đổi AppData hay Documents.
 - Snapshot trước/sau (T5, chạy ở chế độ test): hash `DHHVSP.prefs` (dự án khác, cùng máy) không đổi; `%APPDATA%\DHHRCLab` không đổi; trong `%TEMP%` mặc định, các mẫu tên app dùng (`*.mavlink`, `qgc-*.lock`, `titan_voice_input.wav`, `qgc_translated_metadata.json`, `*_unittest_*`) không đổi, còn mtime thư mục Temp, `%LOCALAPPDATA%\cache` và `D3DSCache` có đổi (cache shader dùng chung, không rõ tiến trình nào gây ra); dữ liệu mới chỉ nằm dưới `DHHGroundControl`. Kết quả này chưa áp dụng cho chế độ thường.

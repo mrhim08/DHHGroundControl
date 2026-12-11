@@ -30,6 +30,10 @@ Các thay đổi của DHH so với baseline `dhh-baseline-2026-12-09` (TitanGro
 - Lần 1 (INI ghi nhầm tên) FAIL: app tạo 10 thư mục rỗng trong OneDrive (đã xóa theo đồng ý của người dùng) và AutoConnect UDP mở link, không có xe nối.
 - Lần 2 (INI Daily: savePath ngoài OneDrive, AutoConnect tắt) đạt: `DHHVSP.prefs` không đổi, `%APPDATA%\DHHRCLab` và mẫu tên Temp không đổi, không thư mục mới trong Documents, thoát sạch, 0 dòng nối link. Bằng chứng cục bộ ở `.dhh-work\p5\` (ngoài git). Chi tiết ở `DHH_AGENTS.md`.
 - Chưa kiểm ở 5a: MockLink, SITL, AI widget trên giao diện, tile bản đồ.
-- Phase 5 S7 (MockLink ArduCopter, chế độ thường, 541 s, thoát sạch): cô lập A1-A5 đạt; telemetry và bảng tham số (chỉ xem) đạt; khung Titan AI có nhãn "AI read-only", không có Execute (đạt có điều kiện: chưa có key nên chưa thấy action bị chặn trên UI); không arm, không ghi tham số (đạt có điều kiện: chỉ có ảnh chụp). `QGCVersionCheck` không chạy ở bản Daily (`QGCApplication.cc:377-379`). Chưa kiểm: SITL thật (WSL2), nội dung mạng, tải log lên `logs.px4.io` (INI có `PublicLog=true`). Rủi ro bảo mật 09 soát (chưa sửa) ở `DHH_AGENTS.md`.
+- Phase 5 S7 (MockLink ArduCopter, chế độ thường, 541 s, thoát sạch): cô lập A1-A5 đạt; telemetry và bảng tham số (chỉ xem) đạt; khung Titan AI có nhãn "AI read-only", không có Execute (đạt có điều kiện: chưa có key nên chưa thấy action bị chặn trên UI); không arm, không ghi tham số (đạt có điều kiện: chỉ có ảnh chụp). `QGCVersionCheck` không chạy ở bản Daily (`QGCApplication.cc:377-379`). Chưa kiểm: nội dung mạng, tải log lên `logs.px4.io` (INI có `PublicLog=true`). Rủi ro bảo mật 09 soát (chưa sửa) ở `DHH_AGENTS.md`.
 - Rủi ro bổ sung: `_wipeOldCaches` xóa đệ quy `%LOCALAPPDATA%\cache\QGCMapCache55|100|300` khi khởi động (`src/QtLocationPlugin/QGeoFileTileCacheQGC.cpp:163-173`); máy có QGC thật sẽ mất cache bản đồ của QGC.
 - Rủi ro còn lại: bộ gỡ cài NSIS xóa `$APPDATA\<ORG>`; `_wipeOldCaches`; dọn `*.mavlink` trong Temp; TitanUpdater trỏ repo Titan; cache shader Qt dùng chung. Chi tiết ở `DHH_AGENTS.md`, mục "Dữ liệu cục bộ và cô lập".
+
+## 5. Phase 6 (2026-12-11)
+
+- Thêm quy trình lấy cập nhật từ Titan; bỏ SITL theo quyết định 2026-12-11. Danh sách 13 file móc (kiểm 2026-12-11) ở `DHH_AGENTS.md` mục "Lấy cập nhật từ Titan".
