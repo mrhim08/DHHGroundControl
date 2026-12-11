@@ -35,7 +35,7 @@ Tiến độ công việc trong repo này (các "Phase" của phiên làm việc
 
 - Phase 4 (tách thư mục dữ liệu): đã làm và đã kiểm bằng chạy thật ở chế độ test; xem mục "Dữ liệu cục bộ và cô lập". Đường dẫn chế độ thường của Phase 4 ghi thiếu hậu tố " Daily", đã sửa ở Phase 5a.
 - Phase 5 (5a chế độ thường và 5b MockLink, 2026-12-11): đã chạy thật, các kiểm tra cô lập đạt, một số mục đạt có điều kiện; xem mục "Dữ liệu cục bộ và cô lập". Chờ duyệt.
-- Phase 7 (đang làm): PR #2 (https://github.com/mrhim08/DHHGroundControl/pull/2, vào `master`, chưa merge); bản Release Daily cho hiện trường (đã build và cài, chưa chạy thử); Usage Tips của AI chuyển sang câu hỏi chỉ đọc. Xem mục "Bản Release cho hiện trường".
+- Phase 7 (đang làm): PR #2 (https://github.com/mrhim08/DHHGroundControl/pull/2, vào `master`, chưa merge); bản Release Daily cho hiện trường (đã build, cài và chạy thử không có xe, 2026-12-12); Usage Tips của AI chuyển sang câu hỏi chỉ đọc. Xem mục "Bản Release cho hiện trường".
 - SITL thật qua WSL2: đã bỏ theo quyết định của người dùng 2026-12-11. SITL, setup và tuning làm bằng DHHPlanner; DHHGroundControl dùng khi bay thực tế ngoài hiện trường. Kiểm thử app dùng MockLink như Phase 5.
 
 ## Remote, nhánh và sync
@@ -192,9 +192,9 @@ Rủi ro còn lại (chưa xử lý, không sửa mã):
 
 Rủi ro bảo mật do 09 soát (chưa sửa; sửa mã cần quyết định riêng):
 
-Cập nhật Phase 7 (chưa sửa mã). Các kết luận dưới đây có được bằng đọc mã và CMakeCache, chưa chạy binary Release. Bản đề xuất gửi Titan nằm ở `.dhh-work/p7/titan-security-proposal.md` (chỉ soạn, chưa gửi; việc gửi cần người dùng duyệt).
+Cập nhật Phase 7 (chưa sửa mã). Các kết luận dưới đây có được bằng đọc mã và CMakeCache. Bản Release đã chạy thật nhưng không có xe, nên chạy không kiểm được các rủi ro này. Bản đề xuất gửi Titan nằm ở `.dhh-work/p7/titan-security-proposal.md` (chỉ soạn, chưa gửi; việc gửi cần người dùng duyệt).
 
-Đã hết ở bản Release (kiểm bằng đọc mã và CMakeCache, chưa chạy binary Release):
+Đã hết ở bản Release (kiểm bằng đọc mã và CMakeCache, không phải bằng chạy):
 
 - Terrain `VerifyNone`: chỉ có khi `QT_DEBUG` (`src/Terrain/Providers/TerrainQueryCopernicus.cc:90-94`). Release build với `QT_NO_DEBUG` nên không còn. Bản Debug vẫn dính.
 
@@ -211,7 +211,7 @@ Còn ở bản Release:
 - Key AI và `ntripPassword` lưu plaintext trong INI (`src/Settings/AISettings.cc:7-8`, `src/Settings/NTRIP.SettingsGroup.json:35`). Người dùng chọn chỉ cảnh báo, không dùng Credential Manager.
 - `includeVehicleState` mặc định bật, gửi vị trí xe sang Anthropic (`src/Settings/AI.SettingsGroup.json:39-44`).
 
-Đã kiểm, không có vấn đề (bằng đọc mã và CMakeCache, chưa chạy binary Release):
+Đã kiểm, không có vấn đề (bằng đọc mã và CMakeCache, không phải bằng chạy):
 
 - NTRIP `ignoreSslErrors`: chỉ khi người dùng bật, có pin TOFU.
 - Hàm trợ giúp không an toàn trong `QGCNetworkHelper`: không có nơi gọi.
@@ -223,7 +223,7 @@ Cách ứng phó khi dùng ngoài hiện trường: xem mục "Hướng dẫn an
 
 ## Bản Release cho hiện trường
 
-Bản dùng để bay thực tế. Build Release, bản Daily, không đóng gói. Đã build và cài; chưa chạy binary Release (bước boot test làm sau).
+Bản dùng để bay thực tế. Build Release, bản Daily, không đóng gói. Đã build, cài và chạy thử (xem "Kết quả chạy thử" dưới đây).
 
 Cách build (3 script trong `.dhh-work\p7\`, ngoài git, chạy theo thứ tự):
 
@@ -238,11 +238,19 @@ Kết quả: thư mục `deploy-dhh`, file chạy `deploy-dhh\bin\DHHGroundContr
 - Daily so với Stable: giữ Daily (`QGC_STABLE_BUILD` mặc định OFF). Lý do: đường dẫn dữ liệu đã được kiểm và cô lập cho tên `DHHGroundControl Daily` (xem "Dữ liệu cục bộ và cô lập"), và `QGCVersionCheck` không chạy ở Daily (`src/QGCApplication.cc:377-379`). Bản Stable đổi tên ứng dụng nên đường dẫn dữ liệu của Phase 5 không còn đúng, và chưa được kiểm.
 - MockLink chỉ có trong bản Debug. Bản Release không dùng được để thử bằng MockLink.
 - Release cần `DHH_AI_VEHICLE_COMMANDS:BOOL=OFF`. Kiểm trong CMakeCache của `build-dhh-rel` trước khi dùng.
-- Việc kế tiếp: boot test bản Release (chưa làm).
+
+Kết quả chạy thử (2026-12-12, script `.dhh-work/p7/run-normal-rel.ps1` chép từ bản của Phase 5; PATH dùng `deploy-dhh\bin`, không dùng Qt cài trên máy):
+
+- Exe `deploy-dhh\bin\DHHGroundControl.exe`, SHA256 bắt đầu `2628BDF5`.
+- `--simple-boot-test`: exit 0, 8,1 s. 07 đối chiếu danh sách thư mục trước và sau khi chạy, không thấy mục mới (`boot.log` không có danh sách này).
+- Chế độ thường 45 s, không nối xe, đạt A1-A5: A1 hash prefs của app khác không đổi; A3 chỉ mtime Temp đổi; A4 EXITED_CLEAN, ExitCode 0; A5 0 link. INI giữ savePath và AutoConnect=false, không có `[AI]`; INI đã được sao lưu trước khi chạy.
+- Lần chạy 45 s không mở trang Help và không bắt gói tin mạng. Mở Help thì TitanUpdater gọi GitHub của Titan, nên "không gọi về Titan" chỉ đúng khi không mở Help.
+- Usage Tips mới: kiểm gián tiếp (QML đã sửa trước khi build exe; QML trong qrc bị nén nên không tìm được chuỗi). Chưa xem trên giao diện.
+- Chưa kiểm: hành vi khi có xe trên bản Release (MockLink chỉ có ở bản Debug); các rủi ro bảo mật vẫn chỉ kiểm bằng đọc mã.
 
 ## Hướng dẫn an toàn ngoài hiện trường
 
-Dựa trên các rủi ro "còn ở bản Release" ở trên. Bản Release chưa được chạy thử ngoài hiện trường.
+Dựa trên các rủi ro "còn ở bản Release" ở trên. Bản Release chưa được dùng với xe ngoài hiện trường.
 
 1. Không flash firmware khi đang dùng wifi công cộng (PX4 tải qua HTTP).
 2. Tắt AutoConnect UDP chỉ giảm rủi ro. Link UDP thủ công vẫn bind mọi địa chỉ, nên ưu tiên USB/serial và chặn bằng Firewall. Đặt Windows Firewall profile Public để chặn UDP đi vào.

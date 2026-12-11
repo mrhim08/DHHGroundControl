@@ -41,7 +41,7 @@ Các thay đổi của DHH so với baseline `dhh-baseline-2026-12-09` (TitanGro
 ## 6. Phase 7 (đang làm)
 
 - Usage Tips chỉ đọc: `src/AppSettings/AISettings.qml` (dòng 133 và 140) đổi sang câu hỏi chỉ đọc. Test `test/AI/AISettingsReadOnlyTipsTest.cmake`, đăng ký trong `test/AI/CMakeLists.txt` (`add_test`, nhãn Unit); fail ở bản cũ, pass ở bản mới.
-- Bản Release Daily cho hiện trường: build bằng 3 script ngoài git, kết quả ở `deploy-dhh` (1449 file); không dùng NSIS; chưa chạy binary. Xem `DHH_AGENTS.md` mục "Bản Release cho hiện trường".
+- Bản Release Daily cho hiện trường: build bằng 3 script ngoài git, kết quả ở `deploy-dhh` (1449 file); không dùng NSIS; đã chạy thật 2026-12-12 không có xe (exe SHA256 bắt đầu `2628BDF5`; `--simple-boot-test` exit 0 trong 8,1 s (07 đối chiếu danh sách thư mục trước và sau, không thấy mục mới); chế độ thường 45 s đạt A1-A5, thoát sạch, 0 link; lần chạy này không mở trang Help và không bắt gói tin, mở Help thì TitanUpdater gọi GitHub của Titan, nên "không gọi về Titan" chỉ đúng khi không mở Help); chưa kiểm khi có xe, rủi ro bảo mật vẫn chỉ kiểm bằng đọc mã. Xem `DHH_AGENTS.md` mục "Bản Release cho hiện trường".
 - Soát bảo mật bản Release và hướng dẫn hiện trường: xem `DHH_AGENTS.md`. Terrain `VerifyNone` đã hết ở Release; các mục khác còn, chưa sửa mã. Bản đề xuất gửi Titan đã soạn, chưa gửi.
 - PR #2: https://github.com/mrhim08/DHHGroundControl/pull/2, vào `master`, chưa merge.
 - Danh sách móc tăng từ 13 lên 15 file.
