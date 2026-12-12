@@ -128,6 +128,19 @@ jobs:
             echo "prev_ref=${prev_ref}"
           } >> "$GITHUB_OUTPUT"
 
+      # The build jobs tag HEAD with the new version, and cmake/modules/Git.cmake reads the app version from
+      # `git describe`. A commit that already carries a version tag cannot take a second one, so stop here.
+      - name: Require a commit without a version tag
+        run: |
+          set -euo pipefail
+          # --points-at peels annotated tags, so lightweight and annotated tags are both listed.
+          existing=$(git tag --points-at HEAD --list 'v[0-9]*' | paste -sd ' ' -)
+          if [ -n "$existing" ]; then
+            echo "::error::The commit being built ($(git rev-parse --short HEAD)) already has the version tag(s): ${existing}. One commit cannot carry two release versions. Push a new commit to master, then run this workflow again from it."
+            exit 1
+          fi
+          echo "HEAD has no version tag"
+
   # ─────────────────────────────────────────────────────────────────────
   # Job 2: Build Windows AMD64 installer (NSIS)
   # ─────────────────────────────────────────────────────────────────────

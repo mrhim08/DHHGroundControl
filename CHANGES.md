@@ -63,3 +63,15 @@ Các thay đổi của DHH so với baseline `dhh-baseline-2026-12-09` (TitanGro
 - Ảnh chụp màn hình đã bỏ khỏi `README.md` (ảnh `.github/assets/screenshot.jpg` là của Titan, còn nhãn Titan và nút lệnh bay); file ảnh giữ nguyên, sẽ thêm lại khi có ảnh từ bản DHH.
 - Danh sách móc sau thay đổi này: 28 file (`git diff --name-only $(git merge-base HEAD titan/master) HEAD`), thêm `README.md` và 4 file Settings/Pages.
 - Chưa build lại và chưa chạy test sau thay đổi này. Không có test nào so chuỗi đã đổi.
+
+## 9. Bộ nhận diện DHH Rev01
+
+- Logo, icon và màu của DHHGroundControl thay cho logo Titan/QGC. Cách làm: ghi đè nội dung file, giữ nguyên tên file cũ, nên không phải sửa tham chiếu trong mã và CMake.
+- Logo toolbar: `resources/td_full_logo_{black,white}.png`. Logo trong app: `resources/QGCLogoFull.{png,svg}`, `QGCLogoArrow.svg`, `QGCLogoWhite.svg`. Màn hình chờ: `resources/SplashScreen.png`. Icon app: `resources/icons/qgroundcontrol.{ico,png}`.
+- Bộ cài Windows: `deploy/windows/installheader.bmp`, `deploy/windows/WindowsQGC.ico`. macOS: `deploy/macos/qgroundcontrol.icns`. Linux: `deploy/linux/QGroundControl.svg`, `QGroundControl_256.png`. Chưa đổi icon iOS.
+- Android: `android/res/drawable-*/icon.png` và `android/res/mipmap-*/ic_launcher.png` (6 mật độ). Adaptive icon dùng hai vector mới `ic_launcher_foreground.xml` và `ic_launcher_monochrome.xml` (hình DHH không có ô nền, nằm trọn trong vòng tròn giữa 66dp của khung 108dp), `mipmap-anydpi-v26/ic_launcher.xml` trỏ sang hai file đó.
+- Màu: nền adaptive icon `#4B2C6D` thành `#08365F` (xanh đậm); nền splash Android `#000000` thành `#26292E`; `brandPrimary` trong `src/QmlControls/QGCPalette.cc` từ `#834514` thành `#F79421` (cam, cả hai theme; nền trạng thái toolbar lấy màu này khi chưa nối xe). `brandAccent` giữ nguyên (`#FFB868`, `#E47516`). Các màu khác của bộ: xanh DHH `#0F5CA7`, cyan `#00B8FF`.
+- Không đổi: tên app và tổ chức (vẫn đặt bằng cờ `-DQGC_APP_NAME`, `-DQGC_ORG_NAME`), giá trị mặc định của cờ CMake, tên class/file/khóa INI, dòng ghi công và giấy phép.
+- Các file này nằm trong "Danh sách móc" của `DHH_AGENTS.md`: khi lấy bản Titan, giữ bản DHH. Danh sách móc tăng từ 28 lên 60 file.
+- Workflow `dhh-release.yml` có bước mới: mỗi bản phát hành cần một commit mới; bước prepare dừng nếu `HEAD` đã có tag `v*`.
+- Chưa kiểm: icon trên máy Android thật, bộ cài thật và cửa sổ app thật. Đã kiểm: build Debug, boot test, `AIChatControllerTest`, `TitanUpdaterTest`, `AppSettingsTest`, icon trong file exe, và ảnh dựng thử của logo, SVG, icon Android. Chữ trắng trên nền `#F79421` của trạng thái toolbar (theme tối) có tỉ lệ tương phản thấp hơn mức 4,5:1 cho chữ thường. Đã tính (WCAG, nền đã trộn độ mờ 0,7 với nền cửa sổ): theme sáng, chữ `#333333`, cũ 3,43 thành mới 7,06; theme tối, chữ trắng, cũ 9,53 thành mới 3,84, đạt mức 3:1 cho chữ lớn. Không đổi màu chữ.

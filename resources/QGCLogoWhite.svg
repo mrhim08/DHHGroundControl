@@ -1,8 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" id="Layer_1" x="0" y="0" version="1.1" viewBox="0 0 215 215">
-    <!-- Rounded rectangle outline -->
-    <path d="M211.5 151.5c0 33-27 60-60 60h-88c-33 0-60-27-60-60v-88c0-33 27-60 60-60h88c33 0 60 27 60 60z" style="fill:none;stroke:#fff;stroke-width:8;stroke-miterlimit:10"/>
-    <!-- Logo centered inside with padding -->
-    <g transform="translate(35,50) scale(0.5369,0.6238)" fill="#fff">
-        <path d="M135.1,8.89l-25.6,50.69,25.6,140.8,25.6-140.8-25.6-50.69ZM0,0v28.49l106.66,28.28,25.6-50.69L0,0ZM137.95,6.08L270.2,0v28.49l-106.66,28.28-25.6-50.69Z"/>
-    </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="215" height="215" viewBox="0 0 256 256">
+<title>DHHGroundControl mono white icon</title>
+<path fill="#FFFFFF" d="M160 47 C142 48 104 62 71 78 C107 50 145 35 160 47 Z M165 55 C157 79 157 79 157 79 C168 69 173 60 168 56 C168 56 180 61 165 55 Z"/>
+<path fill="#FFFFFF" d="M158 39 L224 26 L188 70 L178 57 L165 65 L170 49 L210 32 L174 47 Z"/>
+<g transform="translate(22.5 68) scale(0.99)" fill="#FFFFFF">
+<path d="M23 13 H60 C78 13 91 25 91 42 V58 C91 76 78 88 60 88 H23 V69 H58 C65 69 69 65 69 58 V41 C69 35 65 31 58 31 H45 V60 H23 Z"/>
+<path d="M99 13 H121 V39 H143 V13 H164 V39 H187 V13 H209 V78 Q199 82 187 86 V57 H164 V87 H143 V57 H121 V82 L110 87 H99 Z"/>
+</g>
+<g fill="#FFFFFF" transform="translate(13 24) scale(0.9)">
+<path d="M130 153 H99 C77 153 62 167 62 184 C62 200 75 210 94 210 H111 Q124 210 127 198 L131 180 H104 L101 192 H114 L112 197 H95 C83 197 79 191 81 182 C83 172 90 166 102 166 H127 Z"/>
+<path d="M196 153 H170 C150 153 136 166 133 184 C130 201 142 210 161 210 H184 L187 197 H163 C152 197 148 191 150 182 C152 172 159 166 171 166 H193 Z"/>
+</g>
+<path fill="#FFFFFF" d="M48 174 C19 199 29 228 66 233 C96 237 145 226 181 215 C143 237 97 247 64 244 C28 241 17 217 31 195 Q39 182 48 174 Z"/>
+<rect x="193" y="223" width="9" height="10" fill="#FFFFFF"/><rect x="207" y="213" width="9" height="20" fill="#FFFFFF"/><rect x="221" y="200" width="9" height="33" fill="#FFFFFF"/>
 </svg>
