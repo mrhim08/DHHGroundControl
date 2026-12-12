@@ -122,6 +122,13 @@ Rectangle {
                 Layout.fillWidth: true
             }
 
+            QGCLabel {
+                text: qsTr("AI read-only")
+                font.pointSize: ScreenTools.smallFontPointSize
+                color: qgcPal.warningText
+                visible: !!_chatController && _chatController.readOnly
+            }
+
             Rectangle {
                 width: ScreenTools.defaultFontPixelHeight * 1.8
                 height: width
@@ -251,7 +258,7 @@ Rectangle {
                             // Command execution button
                             RowLayout {
                                 Layout.fillWidth: true
-                                visible: messageDelegate.safeActionCount > 0 && messageDelegate.safeStatus === 2
+                                visible: !(_chatController && _chatController.readOnly) && messageDelegate.safeActionCount > 0 && messageDelegate.safeStatus === 2
                                 spacing: aiChatWidget._margins / 2
 
                                 QGCButton {

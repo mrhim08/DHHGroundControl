@@ -130,14 +130,14 @@ SettingsPage {
 
         QGCLabel {
             Layout.fillWidth:   true
-            text:               qsTr("Example commands you can try:")
+            text:               qsTr("Example questions you can ask:")
             wrapMode:           Text.WordWrap
             font.bold:          true
         }
 
         QGCLabel {
             Layout.fillWidth:   true
-            text:               qsTr("- \"Arm the vehicle\"\n- \"Take off to 15 meters\"\n- \"Head north for 100 meters\"\n- \"Return to launch\"\n- \"Set speed to 10 m/s\"")
+            text:               qsTr("- \"What is my battery status?\"\n- \"Explain this warning\"\n- \"Show the value of parameter X\"\n- \"How far am I from home?\"")
             wrapMode:           Text.WordWrap
             font.pointSize:     ScreenTools.smallFontPointSize
         }

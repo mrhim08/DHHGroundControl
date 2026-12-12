@@ -22,15 +22,28 @@
 #include "QGCCompression.h"
 #include "QGCLoggingCategory.h"
 #include "QGCVersionCheck.h"
+#include "qgc_version.h"
 
 QGC_LOGGING_CATEGORY(TitanUpdaterLog, "TitanUpdater.TitanUpdater")
 
 namespace {
 
-constexpr const char* kRepository = "Titan-Dynamics/TitanGroundControl";
+constexpr const char* kRepository = DHH_UPDATE_REPOSITORY;
 constexpr const char* kSettingsGroup = "TitanUpdater";
 constexpr const char* kChannelKey = "channel";
 constexpr int kRequestTimeoutMs = 30000;
+
+// Only the release link of this repository on github.com for this tag and asset is taken; the download may then redirect to GitHub storage
+bool isReleaseDownloadUrl(const QString& text, const QString& tag, const QString& assetName)
+{
+    const QUrl url(text, QUrl::StrictMode);
+    const QString path = QStringLiteral("/%1/releases/download/%2/%3")
+                             .arg(QLatin1String(kRepository), QString::fromLatin1(QUrl::toPercentEncoding(tag)),
+                                  QString::fromLatin1(QUrl::toPercentEncoding(assetName)));
+    return url.isValid() && (url.scheme() == QLatin1String("https")) && (url.host() == QLatin1String("github.com")) &&
+           url.userInfo().isEmpty() && (url.port() == -1) && !url.hasQuery() && !url.hasFragment() &&
+           (url.path(QUrl::FullyEncoded) == path);
+}
 
 QNetworkRequest gitHubRequest(const QUrl& url, const QByteArray& accept)
 {
@@ -98,6 +111,24 @@ QString TitanUpdater::sourceUrl() const
     return QStringLiteral("https://github.com/%1").arg(QLatin1String(kRepository));
 }
 
+QString TitanUpdater::downloadBlockedReason() const
+{
+    if (!_release.newer) {
+        return QString();
+    }
+    switch (_release.assetProblem) {
+    case Release::AssetMissing:
+        return tr("This release cannot be installed: it has no download for this platform");
+    case Release::AssetNoDigest:
+        return tr("This release cannot be installed: its download has no checksum");
+    case Release::AssetBadUrl:
+        return tr("This release cannot be installed: its download comes from an unexpected address");
+    case Release::AssetUsable:
+        break;
+    }
+    return QString();
+}
+
 QString TitanUpdater::releasesUrl() const
 {
     return sourceUrl() + QStringLiteral("/releases");
@@ -112,19 +143,19 @@ QString TitanUpdater::assetNameForPlatform()
 {
 #if defined(Q_OS_WIN)
     return (QSysInfo::currentCpuArchitecture() == QLatin1String("arm64"))
-               ? QStringLiteral("TitanGroundControl-installer-ARM64.exe")
-               : QStringLiteral("TitanGroundControl-installer-AMD64.exe");
+               ? QStringLiteral(QGC_APP_NAME "-installer-ARM64.exe")
+               : QStringLiteral(QGC_APP_NAME "-installer-AMD64.exe");
 #elif defined(Q_OS_MACOS)
-    return QStringLiteral("TitanGroundControl.dmg");
+    return QStringLiteral(QGC_APP_NAME ".dmg");
 #elif defined(Q_OS_ANDROID)
-    return QStringLiteral("TitanGroundControl.apk");
+    return QStringLiteral(QGC_APP_NAME ".apk");
 #elif defined(Q_OS_LINUX)
     const QString architecture = QSysInfo::currentCpuArchitecture();
     if (architecture == QLatin1String("x86_64")) {
-        return QStringLiteral("TitanGroundControl-Linux-x86_64.zip");
+        return QStringLiteral(QGC_APP_NAME "-Linux-x86_64.zip");
     }
     // 64-bit ARM, such as a Raspberry Pi 5
-    return (architecture == QLatin1String("arm64")) ? QStringLiteral("TitanGroundControl-Linux-aarch64.zip")
+    return (architecture == QLatin1String("arm64")) ? QStringLiteral(QGC_APP_NAME "-Linux-aarch64.zip")
                                                     : QString();
 #else
     return QString();
@@ -174,11 +205,27 @@ TitanUpdater::Release TitanUpdater::parseRelease(const QByteArray& json, Channel
             continue;
         }
         release.assetName = assetName;
-        release.assetUrl = asset.value(QLatin1String("browser_download_url")).toString();
         release.assetSize = asset.value(QLatin1String("size")).toInteger();
         const QString digest = asset.value(QLatin1String("digest")).toString();
-        if (digest.startsWith(QLatin1String("sha256:"))) {
+        static const QRegularExpression sha256(QStringLiteral("^sha256:[0-9a-fA-F]{64}$"));
+        if (sha256.match(digest).hasMatch()) {
             release.sha256 = QByteArray::fromHex(digest.mid(7).toLatin1());
+        }
+#if defined(Q_OS_WIN)
+        // The checksum is the only integrity check on the installer that gets run
+        constexpr bool mandatoryDigest = true;
+#else
+        constexpr bool mandatoryDigest = false;
+#endif
+        const QString url = asset.value(QLatin1String("browser_download_url")).toString();
+        if (!isReleaseDownloadUrl(url, tag, assetName)) {
+            release.assetProblem = Release::AssetBadUrl;
+        } else if (release.sha256.isEmpty() && (mandatoryDigest || !digest.isEmpty())) {
+            // A malformed digest is an odd response on any platform
+            release.assetProblem = Release::AssetNoDigest;
+        } else {
+            release.assetProblem = Release::AssetUsable;
+            release.assetUrl = url;
         }
         break;
     }

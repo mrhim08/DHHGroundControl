@@ -1,0 +1,702 @@
+name: DHH_Release
+
+# Manual release of DHHGroundControl: Windows AMD64 (NSIS installer) and Android arm64 (APK).
+# mode=build-only builds and verifies both artifacts and publishes nothing.
+# mode=draft-release also creates a DRAFT GitHub release (the tag is created only when a person publishes the draft).
+#
+# This workflow deliberately calls NO local composite action (.github/actions/*): those reference third-party
+# actions by moving tag. Every `uses:` here is pinned to a full commit SHA, and the build steps are written out
+# inline, calling only the repository's own scripts. No Actions cache is used, so a release never restores
+# cache content written by another run (slower, but nothing to poison).
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version vX.Y.Z, one digit per part. The first DHH release is v2.0.0. Must be higher than every existing v* tag and release.'
+        required: true
+        type: string
+      mode:
+        description: 'build-only: build and verify. draft-release: also create a draft release (master only).'
+        required: true
+        type: choice
+        options:
+          - build-only
+          - draft-release
+        default: build-only
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # ─────────────────────────────────────────────────────────────────────
+  # Job 1: Prepare - validate the version. Creates no tag.
+  # ─────────────────────────────────────────────────────────────────────
+  prepare:
+    name: Prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      prev_ref: ${{ steps.check.outputs.prev_ref }}
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2
+        with:
+          egress-policy: audit
+
+      - name: Require master for a draft release
+        env:
+          MODE: ${{ inputs.mode }}
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$MODE" = "draft-release" ] && [ "$REF" != "refs/heads/master" ]; then
+            echo "::error::draft-release must run from refs/heads/master (this run is ${REF})"
+            exit 1
+          fi
+
+      - name: Checkout repo
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Validate version
+        id: check
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          BASE_COMMIT: cab53fc87
+        run: |
+          set -euo pipefail
+          semver='^v[0-9]\.[0-9]\.[0-9]$'
+
+          if ! [[ "$VERSION" =~ $semver ]]; then
+            echo "::error::version must match ^v[0-9].[0-9].[0-9]$ (one digit per part)"
+            exit 1
+          fi
+
+          # The tag must not exist on origin yet (exit 2 = no such ref)
+          rc=0
+          git ls-remote --exit-code --tags origin "refs/tags/${VERSION}" > /dev/null || rc=$?
+          if [ "$rc" -eq 0 ]; then
+            echo "::error::Tag ${VERSION} already exists on origin"
+            exit 1
+          elif [ "$rc" -ne 2 ]; then
+            echo "::error::Could not query origin tags (git ls-remote exit ${rc})"
+            exit 1
+          fi
+
+          # Every v* tag on origin, and every release (published or visible draft)
+          git ls-remote --tags origin 'refs/tags/v*' \
+            | awk '{print $2}' | sed -e 's#^refs/tags/##' -e 's#\^{}$##' | sort -u > origin_tags.txt
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName --jq '.[].tagName' > release_tags.txt
+          cat origin_tags.txt release_tags.txt | grep -E "$semver" | sort -u > all_versions.txt || true
+
+          highest=""
+          if [ -s all_versions.txt ]; then
+            highest=$(sort -V all_versions.txt | tail -n 1)
+            top=$(printf '%s\n%s\n' "$highest" "$VERSION" | sort -V | tail -n 1)
+            if [ "$top" != "$VERSION" ] || [ "$highest" = "$VERSION" ]; then
+              echo "::error::${VERSION} is not higher than the existing ${highest}"
+              exit 1
+            fi
+          fi
+          echo "Highest existing version: ${highest:-none}"
+
+          # Changelog base: the previous DHH tag on origin if there is one, else the point where DHH split from Titan
+          prev_ref="$BASE_COMMIT"
+          if [ -s origin_tags.txt ]; then
+            prev_tag=$(grep -E "$semver" origin_tags.txt | sort -V | tail -n 1 || true)
+            if [ -n "$prev_tag" ]; then
+              prev_ref="$prev_tag"
+            fi
+          fi
+          git rev-parse --verify --quiet "${prev_ref}^{commit}" > /dev/null \
+            || { echo "::error::Changelog base ${prev_ref} not found in the checkout"; exit 1; }
+          git merge-base --is-ancestor "${prev_ref}^{commit}" HEAD \
+            || { echo "::error::Changelog base ${prev_ref} is not an ancestor of HEAD"; exit 1; }
+
+          {
+            echo "version=${VERSION}"
+            echo "prev_ref=${prev_ref}"
+          } >> "$GITHUB_OUTPUT"
+
+  # ─────────────────────────────────────────────────────────────────────
+  # Job 2: Build Windows AMD64 installer (NSIS)
+  # ─────────────────────────────────────────────────────────────────────
+  build-windows:
+    name: Build Windows AMD64
+    needs: prepare
+    runs-on: windows-2022
+    timeout-minutes: 150
+
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2
+        with:
+          egress-policy: audit
+
+      - name: Set build directory
+        run: echo "BUILD_DIR=${RUNNER_TEMP}/build" >> "$GITHUB_ENV"
+
+      - name: Checkout repo
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Tag HEAD locally (not pushed)
+        shell: pwsh
+        run: |
+          # cmake/modules/Git.cmake reads the version from `git describe`; this local tag makes it the release version.
+          git tag $env:VERSION HEAD
+          if ($LASTEXITCODE -ne 0) { throw "git tag failed" }
+          $described = git describe --tags --match 'v[0-9]*'
+          if ($described -ne $env:VERSION) { throw "git describe gave '$described', expected '$env:VERSION'" }
+          Write-Host "HEAD is tagged $described locally"
+
+      - name: Exclude workspace from Windows Defender
+        shell: pwsh
+        run: |
+          if (-not (Get-Command Add-MpPreference -ErrorAction SilentlyContinue)) {
+            Write-Host "Windows Defender not present; skipping exclusions"
+            return
+          }
+          try {
+            Add-MpPreference -ExclusionPath "$env:GITHUB_WORKSPACE","$env:RUNNER_TEMP" -ErrorAction Stop
+            Add-MpPreference -ExclusionProcess "cl.exe","clang.exe","clang++.exe","link.exe","ninja.exe","cmake.exe","moc.exe","rcc.exe","qmlcachegen.exe" -ErrorAction Stop
+          } catch {
+            Write-Host "Defender exclusions unavailable on this image ($_); continuing"
+          }
+
+      - name: Install CMake
+        uses: lukka/get-cmake@fffaaafeea488556c2c12dad60690008bc1caacb # v4.4.2
+        with:
+          useCloudCache: false
+          useLocalCache: false
+
+      - name: Setup uv and Python 3.12
+        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          enable-cache: false
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        run: |
+          uv run --no-project python tools/setup/install_python.py scripts
+          echo "$GITHUB_WORKSPACE/tools/.venv/Scripts" >> "$GITHUB_PATH"
+
+      - name: Install Qt (desktop)
+        id: qt
+        env:
+          QT_OUTDIR: ${{ github.workspace }}/.qt/Qt
+        run: |
+          python3 "${GITHUB_WORKSPACE}/tools/setup/install_qt.py" install --from-config \
+            --host windows --target desktop --arch win64_msvc2022_64 --outdir "${QT_OUTDIR}"
+
+      - name: Set Qt environment
+        env:
+          QT_ROOT: ${{ steps.qt.outputs.qt_root_dir }}
+        run: |
+          echo "QT_ROOT_DIR=${QT_ROOT}" >> "$GITHUB_ENV"
+          echo "${QT_ROOT}/bin" >> "$GITHUB_PATH"
+
+      - name: Set up MSVC environment
+        uses: TheMrMilchmann/setup-msvc-dev@b01428496a7be6ea8716337c299ffccc9fadc0c8 # v4.1.1
+        with:
+          arch: x64
+
+      - name: Configure
+        run: |
+          EXTRA_ARGS="-DQGC_APP_NAME=DHHGroundControl -DQGC_ORG_NAME=DHHGroundControl -DDHH_AI_VEHICLE_COMMANDS=OFF -DDHH_UPDATE_REPOSITORY=mrhim08/DHHGroundControl -DQGC_ENABLE_GST_VIDEOSTREAMING=ON -DQGC_CPACK_GENERATOR=NSIS"
+          EXTRA_ARGS="${EXTRA_ARGS} -DPython3_EXECUTABLE=${GITHUB_WORKSPACE}/tools/.venv/Scripts/python.exe"
+          mkdir -p "${BUILD_DIR}"
+          python3 "${GITHUB_WORKSPACE}/.github/scripts/cmake_helper.py" configure \
+            --source-dir "${GITHUB_WORKSPACE}" --build-dir "${BUILD_DIR}" \
+            --generator Ninja --build-type Release \
+            "--extra-args=${EXTRA_ARGS}"
+
+      - name: Verify CMake cache
+        shell: pwsh
+        run: |
+          $cache = Get-Content -LiteralPath (Join-Path $env:BUILD_DIR 'CMakeCache.txt')
+          function Get-CacheValue([string]$Name) {
+            foreach ($line in $cache) {
+              if ($line -match ('^' + [regex]::Escape($Name) + ':[A-Za-z]+=(.*)$')) { return $Matches[1] }
+            }
+            return '<missing>'
+          }
+          $expect = [ordered]@{
+            'DHH_AI_VEHICLE_COMMANDS' = 'OFF'
+            'QGC_APP_NAME'            = 'DHHGroundControl'
+            'QGC_ORG_NAME'            = 'DHHGroundControl'
+            'DHH_UPDATE_REPOSITORY'   = 'mrhim08/DHHGroundControl'
+          }
+          $bad = $false
+          foreach ($key in $expect.Keys) {
+            $actual = Get-CacheValue $key
+            Write-Host "$key=$actual"
+            if ($actual -ne $expect[$key]) {
+              Write-Host "::error::$key is '$actual', expected '$($expect[$key])'"
+              $bad = $true
+            }
+          }
+          $stable = Get-CacheValue 'QGC_STABLE_BUILD'
+          Write-Host "QGC_STABLE_BUILD=$stable"
+          if ($stable -match '^(ON|TRUE|YES|Y|1)$') {
+            Write-Host "::error::QGC_STABLE_BUILD is '$stable'; DHH releases are Daily builds"
+            $bad = $true
+          }
+          if ($bad) { exit 1 }
+
+      - name: Build
+        working-directory: ${{ env.BUILD_DIR }}
+        run: python3 "${GITHUB_WORKSPACE}/.github/scripts/cmake_helper.py" build --target all --build-type Release --parallel
+
+      - name: Verify Executable
+        env:
+          BINARY_PATH: ${{ env.BUILD_DIR }}/Release/DHHGroundControl.exe
+        run: |
+          python3 "${GITHUB_WORKSPACE}/.github/scripts/verify_executable.py" \
+            --binary-path "${BINARY_PATH}" --type exe --working-dir "" --build-dir "${BUILD_DIR}" \
+            --timeout 60 --expect-archs "" --expected-appimage-update-information ""
+
+      - name: Create Installer
+        working-directory: ${{ env.BUILD_DIR }}
+        run: python3 "${GITHUB_WORKSPACE}/.github/scripts/cmake_helper.py" build --target qgc-package --build-type Release
+
+      - name: Check installer name
+        shell: pwsh
+        run: |
+          $found = @(Get-ChildItem -LiteralPath $env:BUILD_DIR -Filter '*-installer-*.exe' -File | ForEach-Object Name)
+          Write-Host "Installers: $($found -join ', ')"
+          $expected = 'DHHGroundControl-installer-AMD64.exe'
+          if ($found.Count -ne 1 -or $found[0] -cne $expected) {
+            Write-Host "::error::Expected exactly $expected, found: $($found -join ', ')"
+            exit 1
+          }
+
+      - name: Install, upgrade, and verify installer
+        shell: pwsh
+        env:
+          QGC_APP_NAME: DHHGroundControl
+          QGC_ORG_NAME: DHHGroundControl
+          INSTALLER_PATH: ${{ env.BUILD_DIR }}/DHHGroundControl-installer-AMD64.exe
+          OLD_INSTALL_DIR: ${{ runner.temp }}\qgc-install-old
+          INSTALL_DIR: ${{ runner.temp }}\qgc-install-test
+          EXPECT_GSTREAMER: 'true'
+        run: ./deploy/windows/verify-installer.ps1 -Phase Install
+
+      - name: Verify installed executable
+        run: |
+          python3 "${GITHUB_WORKSPACE}/.github/scripts/verify_executable.py" \
+            --binary-path "${QGC_INSTALL_TEST_BINARY}" --type exe --working-dir "" --build-dir "" \
+            --timeout 60 --expect-archs "" --expected-appimage-update-information ""
+
+      - name: Uninstall and verify cleanup
+        shell: pwsh
+        env:
+          QGC_APP_NAME: DHHGroundControl
+          QGC_ORG_NAME: DHHGroundControl
+        run: ./deploy/windows/verify-installer.ps1 -Phase Uninstall
+
+      - name: Upload Installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: DHHGroundControl-installer-AMD64
+          path: ${{ env.BUILD_DIR }}/DHHGroundControl-installer-AMD64.exe
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  # ─────────────────────────────────────────────────────────────────────
+  # Job 3: Build Android arm64 APK (on a Windows runner)
+  # ─────────────────────────────────────────────────────────────────────
+  build-android:
+    name: Build Android arm64
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 150
+
+    defaults:
+      run:
+        shell: bash
+
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      ANDROID_PACKAGE_NAME: io.github.mrhim08.dhhgroundcontrol
+      QT_ANDROID_ABIS: arm64-v8a
+      # Keystore secrets are NOT set here: they are in the env of only the steps that need them
+      # (the early presence check, Decode keystore, and Build and sign).
+
+    steps:
+      - name: Require signing secrets (check only)
+        shell: pwsh
+        env:
+          KEYSTORE_BASE64: ${{ secrets.DHH_ANDROID_KEYSTORE_BASE64 }}
+          QT_ANDROID_KEYSTORE_STORE_PASS: ${{ secrets.DHH_ANDROID_KEYSTORE_PASSWORD }}
+          QT_ANDROID_KEYSTORE_ALIAS: ${{ secrets.DHH_ANDROID_KEYSTORE_ALIAS }}
+        run: |
+          $missing = @()
+          if ([string]::IsNullOrEmpty($env:KEYSTORE_BASE64)) { $missing += 'DHH_ANDROID_KEYSTORE_BASE64' }
+          if ([string]::IsNullOrEmpty($env:QT_ANDROID_KEYSTORE_STORE_PASS)) { $missing += 'DHH_ANDROID_KEYSTORE_PASSWORD' }
+          if ([string]::IsNullOrEmpty($env:QT_ANDROID_KEYSTORE_ALIAS)) { $missing += 'DHH_ANDROID_KEYSTORE_ALIAS' }
+          if ($missing.Count -gt 0) {
+            Write-Host "::error::Missing repository secrets: $($missing -join ', ')"
+            exit 1
+          }
+
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2
+        with:
+          egress-policy: audit
+
+      - name: Set build directory
+        run: echo "BUILD_DIR=${RUNNER_TEMP}/build" >> "$GITHUB_ENV"
+
+      - name: Checkout repo
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Tag HEAD locally (not pushed)
+        shell: pwsh
+        run: |
+          git tag $env:VERSION HEAD
+          if ($LASTEXITCODE -ne 0) { throw "git tag failed" }
+          $described = git describe --tags --match 'v[0-9]*'
+          if ($described -ne $env:VERSION) { throw "git describe gave '$described', expected '$env:VERSION'" }
+          Write-Host "HEAD is tagged $described locally"
+
+      - name: Set Android SDK location
+        run: |
+          echo "ANDROID_SDK_ROOT=${RUNNER_TEMP}/android-sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=${RUNNER_TEMP}/android-sdk" >> "$GITHUB_ENV"
+
+      - name: Read build config
+        id: config
+        run: python3 ./tools/setup/read_config.py --github-output
+
+      - name: Export ANDROID_MIN_SDK
+        env:
+          ANDROID_MIN_SDK_VALUE: ${{ steps.config.outputs.android_min_sdk }}
+        run: echo "ANDROID_MIN_SDK=${ANDROID_MIN_SDK_VALUE}" >> "$GITHUB_ENV"
+
+      - name: Exclude workspace from Windows Defender
+        shell: pwsh
+        run: |
+          if (-not (Get-Command Add-MpPreference -ErrorAction SilentlyContinue)) {
+            Write-Host "Windows Defender not present; skipping exclusions"
+            return
+          }
+          try {
+            Add-MpPreference -ExclusionPath "$env:GITHUB_WORKSPACE","$env:RUNNER_TEMP" -ErrorAction Stop
+            Add-MpPreference -ExclusionProcess "cl.exe","clang.exe","clang++.exe","link.exe","ninja.exe","cmake.exe","moc.exe","rcc.exe","qmlcachegen.exe" -ErrorAction Stop
+          } catch {
+            Write-Host "Defender exclusions unavailable on this image ($_); continuing"
+          }
+
+      - name: Install CMake
+        uses: lukka/get-cmake@fffaaafeea488556c2c12dad60690008bc1caacb # v4.4.2
+        with:
+          useCloudCache: false
+          useLocalCache: false
+
+      - name: Setup uv and Python 3.12
+        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          enable-cache: false
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        run: |
+          uv run --no-project python tools/setup/install_python.py scripts
+          echo "$GITHUB_WORKSPACE/tools/.venv/Scripts" >> "$GITHUB_PATH"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+        with:
+          cache-disabled: true
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: ${{ steps.config.outputs.android_java_version }}
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          cmdline-tools-version: ${{ steps.config.outputs.android_cmdline_tools }}
+          packages: ''
+          log-accepted-android-sdk-licenses: false
+
+      - name: Install Android SDK / NDK / build-tools
+        env:
+          NDK_FULL_VERSION: ${{ steps.config.outputs.android_ndk_full_version }}
+          ANDROID_PLATFORM: ${{ steps.config.outputs.android_platform }}
+          ANDROID_BUILD_TOOLS: ${{ steps.config.outputs.android_build_tools }}
+        run: |
+          python3 "${GITHUB_WORKSPACE}/.github/scripts/android_sdk_helper.py" \
+            --ndk-version "${NDK_FULL_VERSION}" \
+            --platform "${ANDROID_PLATFORM}" \
+            --build-tools "${ANDROID_BUILD_TOOLS}" \
+            --workspace "${GITHUB_WORKSPACE}"
+
+      - name: Install Qt (host, desktop)
+        id: qt-host
+        env:
+          QT_OUTDIR: ${{ github.workspace }}/.qt/Qt
+        run: |
+          python3 "${GITHUB_WORKSPACE}/tools/setup/install_qt.py" install --from-config \
+            --host windows --target desktop --arch win64_msvc2022_64 --outdir "${QT_OUTDIR}"
+
+      - name: Set host Qt environment
+        env:
+          QT_ROOT: ${{ steps.qt-host.outputs.qt_root_dir }}
+        run: |
+          echo "QT_ROOT_DIR=${QT_ROOT}" >> "$GITHUB_ENV"
+          echo "${QT_ROOT}/bin" >> "$GITHUB_PATH"
+
+      - name: Install Qt (Android arm64-v8a)
+        id: qt-android
+        env:
+          QT_OUTDIR: ${{ github.workspace }}/.qt/Qt
+        run: |
+          python3 "${GITHUB_WORKSPACE}/tools/setup/install_qt.py" install --from-config \
+            --host windows --target android --arch android_arm64_v8a --outdir "${QT_OUTDIR}"
+
+      - name: Configure
+        env:
+          TARGET_QT_ROOT: ${{ steps.qt-android.outputs.qt_root_dir }}
+          HOST_QT_ROOT: ${{ steps.qt-host.outputs.qt_root_dir }}
+        run: |
+          EXTRA_ARGS="-DCMAKE_WARN_DEPRECATED=FALSE"
+          EXTRA_ARGS="${EXTRA_ARGS} -DCMAKE_TOOLCHAIN_FILE=${TARGET_QT_ROOT}/lib/cmake/Qt6/qt.toolchain.cmake"
+          EXTRA_ARGS="${EXTRA_ARGS} -DCMAKE_PREFIX_PATH=${TARGET_QT_ROOT}"
+          EXTRA_ARGS="${EXTRA_ARGS} -DQT_ANDROID_ABIS=${QT_ANDROID_ABIS}"
+          EXTRA_ARGS="${EXTRA_ARGS} -DQT_HOST_PATH=${HOST_QT_ROOT}"
+          EXTRA_ARGS="${EXTRA_ARGS} -DQT_ANDROID_SIGN_APK=ON"
+          EXTRA_ARGS="${EXTRA_ARGS} -DQGC_APP_NAME=DHHGroundControl -DQGC_ORG_NAME=DHHGroundControl"
+          EXTRA_ARGS="${EXTRA_ARGS} -DDHH_AI_VEHICLE_COMMANDS=OFF -DDHH_UPDATE_REPOSITORY=mrhim08/DHHGroundControl"
+          EXTRA_ARGS="${EXTRA_ARGS} -DQGC_ANDROID_PACKAGE_NAME=${ANDROID_PACKAGE_NAME}"
+          EXTRA_ARGS="${EXTRA_ARGS} -DPython3_EXECUTABLE=${GITHUB_WORKSPACE}/tools/.venv/Scripts/python.exe"
+          mkdir -p "${BUILD_DIR}"
+          python3 "${GITHUB_WORKSPACE}/.github/scripts/cmake_helper.py" configure \
+            --source-dir "${GITHUB_WORKSPACE}" --build-dir "${BUILD_DIR}" \
+            --generator Ninja --build-type Release --no-qt-cmake \
+            "--extra-args=${EXTRA_ARGS}"
+
+      - name: Verify CMake cache
+        shell: pwsh
+        run: |
+          $cache = Get-Content -LiteralPath (Join-Path $env:BUILD_DIR 'CMakeCache.txt')
+          function Get-CacheValue([string]$Name) {
+            foreach ($line in $cache) {
+              if ($line -match ('^' + [regex]::Escape($Name) + ':[A-Za-z]+=(.*)$')) { return $Matches[1] }
+            }
+            return '<missing>'
+          }
+          $expect = [ordered]@{
+            'DHH_AI_VEHICLE_COMMANDS'  = 'OFF'
+            'QGC_APP_NAME'             = 'DHHGroundControl'
+            'QGC_ORG_NAME'             = 'DHHGroundControl'
+            'DHH_UPDATE_REPOSITORY'    = 'mrhim08/DHHGroundControl'
+            'QGC_ANDROID_PACKAGE_NAME' = $env:ANDROID_PACKAGE_NAME
+          }
+          $bad = $false
+          foreach ($key in $expect.Keys) {
+            $actual = Get-CacheValue $key
+            Write-Host "$key=$actual"
+            if ($actual -ne $expect[$key]) {
+              Write-Host "::error::$key is '$actual', expected '$($expect[$key])'"
+              $bad = $true
+            }
+          }
+          $stable = Get-CacheValue 'QGC_STABLE_BUILD'
+          Write-Host "QGC_STABLE_BUILD=$stable"
+          if ($stable -match '^(ON|TRUE|YES|Y|1)$') {
+            Write-Host "::error::QGC_STABLE_BUILD is '$stable'; DHH releases are Daily builds"
+            $bad = $true
+          }
+          if ($bad) { exit 1 }
+
+      # The keystore exists on disk only from this step until Verify APK is done.
+      - name: Decode keystore
+        shell: pwsh
+        env:
+          KEYSTORE_BASE64: ${{ secrets.DHH_ANDROID_KEYSTORE_BASE64 }}
+          QT_ANDROID_KEYSTORE_STORE_PASS: ${{ secrets.DHH_ANDROID_KEYSTORE_PASSWORD }}
+          QT_ANDROID_KEYSTORE_ALIAS: ${{ secrets.DHH_ANDROID_KEYSTORE_ALIAS }}
+        run: |
+          $path = Join-Path $env:RUNNER_TEMP 'release.keystore'
+          [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($env:KEYSTORE_BASE64))
+          # The alias must exist in the keystore and the store password must open it; keytool prints no secret.
+          keytool -list -keystore $path -storepass:env QT_ANDROID_KEYSTORE_STORE_PASS -alias $env:QT_ANDROID_KEYSTORE_ALIAS | Out-Null
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::The keystore does not open with the given password and alias"; exit 1 }
+          "QT_ANDROID_KEYSTORE_PATH=$path" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      # Build also signs the APK (QT_ANDROID_SIGN_APK=ON).
+      - name: Build and sign
+        working-directory: ${{ env.BUILD_DIR }}
+        env:
+          QT_ANDROID_KEYSTORE_ALIAS: ${{ secrets.DHH_ANDROID_KEYSTORE_ALIAS }}
+          QT_ANDROID_KEYSTORE_STORE_PASS: ${{ secrets.DHH_ANDROID_KEYSTORE_PASSWORD }}
+          QT_ANDROID_KEYSTORE_KEY_PASS: ${{ secrets.DHH_ANDROID_KEYSTORE_PASSWORD }}
+        run: python3 "${GITHUB_WORKSPACE}/.github/scripts/cmake_helper.py" build --target all --build-type Release --parallel
+
+      - name: Prepare Artifact
+        run: |
+          TEMP_DIR="${BUILD_DIR//\\//}"
+          APK_DIR="${TEMP_DIR}/android-build"
+          if ! ls "${APK_DIR}"/*.apk 1>/dev/null 2>&1; then
+            echo "::error::No APK files found in ${APK_DIR}"
+            ls -la "${APK_DIR}" 2>/dev/null || echo "Build directory does not exist"
+            exit 1
+          fi
+          if [ "$(ls "${APK_DIR}"/*.apk | wc -l)" -ne 1 ]; then
+            echo "::error::Expected exactly one APK in ${APK_DIR}"
+            ls -la "${APK_DIR}"
+            exit 1
+          fi
+          cp "${APK_DIR}"/*.apk "${TEMP_DIR}/DHHGroundControl.apk"
+
+      - name: Verify APK package and signature
+        shell: pwsh
+        run: |
+          $apk = Join-Path $env:BUILD_DIR 'DHHGroundControl.apk'
+          $btRoot = Join-Path $env:ANDROID_SDK_ROOT 'build-tools'
+          $bt = Get-ChildItem -LiteralPath $btRoot -Directory | Sort-Object { [version]($_.Name -replace '[^0-9.].*$', '') } -Descending | Select-Object -First 1
+          if (-not $bt) { Write-Host "::error::No build-tools under $btRoot"; exit 1 }
+          Write-Host "Using build-tools $($bt.Name)"
+          $badging = & (Join-Path $bt.FullName 'aapt.exe') dump badging $apk
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::aapt dump badging failed"; exit 1 }
+          $pkg = ($badging | Select-String -Pattern "^package: name='([^']+)'").Matches[0].Groups[1].Value
+          Write-Host "APK package: $pkg"
+          if ($pkg -cne $env:ANDROID_PACKAGE_NAME) {
+            Write-Host "::error::APK package is '$pkg', expected '$($env:ANDROID_PACKAGE_NAME)'"
+            exit 1
+          }
+          & (Join-Path $bt.FullName 'apksigner.bat') verify --verbose $apk
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::apksigner verify failed"; exit 1 }
+
+      - name: Delete decoded keystore
+        shell: pwsh
+        run: Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'release.keystore') -Force -ErrorAction SilentlyContinue
+
+      - name: Upload APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: DHHGroundControl-android
+          path: ${{ env.BUILD_DIR }}/DHHGroundControl.apk
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+      # Safety net: also removes the keystore when an earlier step failed before the normal delete.
+      - name: Delete decoded keystore (always)
+        if: always()
+        shell: pwsh
+        run: Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'release.keystore') -Force -ErrorAction SilentlyContinue
+
+  # ─────────────────────────────────────────────────────────────────────
+  # Job 4: Create a DRAFT GitHub release (only when mode=draft-release, from master)
+  # ─────────────────────────────────────────────────────────────────────
+  release:
+    name: Create Draft Release
+    needs: [prepare, build-windows, build-android]
+    if: ${{ inputs.mode == 'draft-release' && github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2
+        with:
+          egress-policy: audit
+
+      - name: Checkout repo
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Download Windows AMD64 Installer
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: DHHGroundControl-installer-AMD64
+          path: release-assets
+
+      - name: Download Android APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: DHHGroundControl-android
+          path: release-assets
+
+      - name: Check release assets
+        run: |
+          set -euo pipefail
+          ls -lh release-assets
+          actual=$(ls release-assets | sort | tr '\n' ' ')
+          expected="DHHGroundControl-installer-AMD64.exe DHHGroundControl.apk "
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::Release assets are '${actual}', expected '${expected}'"
+            exit 1
+          fi
+
+      - name: Create draft release
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          PREV_REF: ${{ needs.prepare.outputs.prev_ref }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Drafts are invisible to prepare's read-only token, so check again here.
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::A release for ${VERSION} already exists"
+            exit 1
+          fi
+
+          changelog=$(git log "${PREV_REF}^{commit}..${GITHUB_SHA}" --pretty=format:"- %s (%h)" --no-merges)
+          if [ -z "$changelog" ]; then
+            changelog="- No changes since ${PREV_REF}"
+          fi
+          {
+            echo "## Changes since ${PREV_REF}"
+            echo
+            echo "$changelog"
+            echo
+            echo "---"
+            echo "**Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${PREV_REF}...${GITHUB_SHA}"
+          } > release-notes.md
+
+          gh release create "$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft \
+            --target "$GITHUB_SHA" \
+            --title "$VERSION" \
+            --notes-file release-notes.md \
+            release-assets/DHHGroundControl-installer-AMD64.exe \
+            release-assets/DHHGroundControl.apk

@@ -2,6 +2,8 @@
 param([Parameter(Mandatory)][ValidateSet('Install', 'Uninstall')][string]$Phase)
 $ErrorActionPreference = 'Stop'
 $appName = if ($env:QGC_APP_NAME) { $env:QGC_APP_NAME } else { 'QGroundControl' }
+# QGC_ORG_NAME names the per-user settings folder under %APPDATA%; the installer wipes that same folder on uninstall.
+$orgName = if ($env:QGC_ORG_NAME) { $env:QGC_ORG_NAME } else { 'QGroundControl' }
 
 if ($Phase -eq 'Install') {
     $installerExe = Get-Item -LiteralPath $env:INSTALLER_PATH
@@ -19,7 +21,7 @@ if ($Phase -eq 'Install') {
       Write-Error "Unable to resolve the current user's roaming application data directory"
       exit 1
     }
-    $settingsDir = Join-Path $settingsRoot "QGroundControl"
+    $settingsDir = Join-Path $settingsRoot $orgName
     $settingsMarker = Join-Path $settingsDir "installer-upgrade-test.txt"
     New-Item -ItemType Directory -Force -Path $settingsDir | Out-Null
     Set-Content -Path $settingsMarker -Value "preserve during upgrade"

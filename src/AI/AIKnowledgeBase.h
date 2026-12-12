@@ -1,5 +1,9 @@
 #pragma once
 
+#include <QtCore/QRegularExpression>
+#include <QtCore/QString>
+#include <QtCore/QStringList>
+
 // Comprehensive ArduPilot & MAVLink knowledge base for the AI assistant.
 // This is appended to the system prompt to give the AI deep domain knowledge.
 // It is cached via prompt caching so the token cost is minimal after the first call.
@@ -689,3 +693,21 @@ K9. UNIT CONVERSION CHEAT SHEET
     No suffix  = usually meters or m/s (check per param)
 
 )";
+
+// DHH read-only mode: returns one knowledge-base part without the lines that tell the AI how to issue
+// vehicle commands (action names, mode-switch-before-command advice). Telemetry and parameter facts stay.
+inline QString aiKnowledgeReadOnly(const char* part)
+{
+    static const QRegularExpression commandLine(QStringLiteral(
+        "set_flight_mode|set_servo|set_parameter|get_parameter|fly_heading|change_alt|\\bgoto\\b|Guided Goto"
+        "|GCS cannot command|GCS can start|issuing any|Do NOT add wait|No extra actions|decisions about commands"
+        "|switch to Guided"));
+    QStringList kept;
+    const QStringList lines = QString::fromUtf8(part).split(QLatin1Char('\n'));
+    for (const QString& line : lines) {
+        if (!commandLine.match(line).hasMatch()) {
+            kept << line;
+        }
+    }
+    return kept.join(QLatin1Char('\n'));
+}

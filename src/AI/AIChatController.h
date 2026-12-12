@@ -33,6 +33,11 @@ class AIChatController : public QObject
     Q_PROPERTY(bool voiceInputAvailable READ voiceInputAvailable NOTIFY voiceInputAvailableChanged)
     Q_PROPERTY(QString recognizedText READ recognizedText NOTIFY recognizedTextChanged)
     Q_PROPERTY(QmlObjectListModel* pois READ pois CONSTANT)
+    Q_PROPERTY(bool readOnly READ readOnly CONSTANT)
+
+#ifdef QGC_UNITTEST_BUILD
+    friend class AIChatControllerTest;
+#endif
 
 public:
     explicit AIChatController(Vehicle* vehicle, QObject* parent = nullptr);
@@ -65,6 +70,15 @@ public:
     bool isListening() const { return _isListening; }
     bool voiceInputAvailable() const;
     QString recognizedText() const { return _recognizedText; }
+
+    /// True when AI vehicle commands are locked out (build option DHH_AI_VEHICLE_COMMANDS is OFF)
+    static constexpr bool kReadOnly =
+#ifdef DHH_AI_VEHICLE_COMMANDS
+        false;
+#else
+        true;
+#endif
+    bool readOnly() const { return kReadOnly; }
 
     /// Send a user message to the AI
     Q_INVOKABLE void sendMessage(const QString& userMessage);
@@ -116,6 +130,9 @@ private:
 
     // Dangerous commands that require confirmation
     static bool _isDangerousCommand(const QString& action);
+
+    // Read-only lock allowlist: get_parameter, wait, async_wait
+    static bool _isReadOnlyAllowed(const QString& action);
 
     // Text-to-speech for AI responses
     void _speakMessage(const QString& text);
