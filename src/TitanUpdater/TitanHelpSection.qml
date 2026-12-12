@@ -94,8 +94,12 @@ ColumnLayout {
             onLinkActivated:    (link) => Qt.openUrlExternally(link)
         }
 
-        QGCLabel { text: qsTr("Development build") }
         QGCLabel {
+            text:       qsTr("Development build")
+            visible:    TitanUpdater.developmentChannelAvailable
+        }
+        QGCLabel {
+            visible:            TitanUpdater.developmentChannelAvailable
             linkColor:          qgcPal.text
             text:               root._link(TitanUpdater.developmentReleaseUrl)
             onLinkActivated:    (link) => Qt.openUrlExternally(link)
@@ -104,8 +108,12 @@ ColumnLayout {
         QGCLabel { text: qsTr("Version") }
         QGCLabel { text: TitanUpdater.currentVersion }
 
-        QGCLabel { text: qsTr("Update from") }
+        QGCLabel {
+            text:       qsTr("Update from")
+            visible:    TitanUpdater.developmentChannelAvailable
+        }
         QGCComboBox {
+            visible:        TitanUpdater.developmentChannelAvailable
             model:          [ qsTr("Stable releases"), qsTr("Development builds") ]
             currentIndex:   TitanUpdater.channel
             sizeToContents: true

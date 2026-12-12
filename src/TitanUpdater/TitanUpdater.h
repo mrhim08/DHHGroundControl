@@ -32,6 +32,7 @@ class TitanUpdater : public QObject
     Q_PROPERTY(QString sourceUrl READ sourceUrl CONSTANT)
     Q_PROPERTY(QString releasesUrl READ releasesUrl CONSTANT)
     Q_PROPERTY(QString developmentReleaseUrl READ developmentReleaseUrl CONSTANT)
+    Q_PROPERTY(bool developmentChannelAvailable READ developmentChannelAvailable CONSTANT)
 
 public:
     enum Channel
@@ -100,6 +101,8 @@ public:
     QString sourceUrl() const;
     QString releasesUrl() const;
     QString developmentReleaseUrl() const;
+    /// False when the update repository publishes no development release
+    bool developmentChannelAvailable() const;
 
     /// Asks GitHub for the channel's release
     Q_INVOKABLE void check();
