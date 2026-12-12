@@ -29,7 +29,7 @@ Nguồn: `_program/MASTER_ROADMAP.md:14`.
 | P3 | Nhận diện thương hiệu, rebrand, khóa AI | Chưa làm |
 | P4 | Phát hành (cần license rõ và AI đã khóa) | Chưa làm |
 
-Blocker mở: D3 (toolchain), D5 (chưa có bộ nhận diện chính thức), T1 (DHH AI ra được lệnh bay). Chi tiết ở `_program/BLOCKERS.md`.
+Blocker mở: D3 (toolchain), D5 (bộ nhận diện Rev01 đã áp ở mục 9 của `CHANGES.md`; còn mở là tên, package chính thức và thời điểm rebrand), T1 (DHH AI ra được lệnh bay). Chi tiết ở `_program/BLOCKERS.md`.
 
 Tiến độ công việc trong repo này (các "Phase" của phiên làm việc, khác với bảng pha chương trình ở trên):
 
@@ -76,7 +76,7 @@ Mục này bổ sung cho "Remote, nhánh và sync" ở trên (tag `pre-sync`, ro
 
 ### Danh sách móc
 
-Lấy bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD` (kiểm ngày 2026-12-11, 13 file). Phase 7 thêm 2 móc nên là 15 file; Phase 8 thêm 8 file (5 file Titan bị sửa, 2 file test của Titan và `dhh-release.yml`), nên là 23 file (đếm 2026-12-12). Việc đổi tên "DHH AI" và viết lại README thêm 5 file (`README.md` và 4 file Settings/Pages), nên hiện là 28 file (đếm 2026-12-12 bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD | Measure-Object`, đã commit hết). Con số này tính cả file chưa commit: dùng `git diff --name-only $(git merge-base HEAD titan/master)` (không có `HEAD` ở cuối) và cộng file untracked (hiện chỉ có `.github/workflows/dhh-release.yml`) bằng `git ls-files --others --exclude-standard`.
+Lấy bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD` (kiểm ngày 2026-12-11, 13 file). Phase 7 thêm 2 móc nên là 15 file; Phase 8 thêm 8 file (5 file Titan bị sửa, 2 file test của Titan và `dhh-release.yml`), nên là 23 file (đếm 2026-12-12). Việc đổi tên "DHH AI" và viết lại README thêm 5 file (`README.md` và 4 file Settings/Pages), nên hiện là 28 file (đếm 2026-12-12 bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD | Measure-Object`, đã commit hết). Con số này tính cả file chưa commit: dùng `git diff --name-only $(git merge-base HEAD titan/master)` (không có `HEAD` ở cuối) và cộng file untracked bằng `git ls-files --others --exclude-standard`. Bộ nhận diện DHH Rev01 (mục 9 của `CHANGES.md`) thêm 32 file (31 file nhận diện và `src/QmlControls/QGCPalette.cc`), nên là 60 file (đếm 2026-12-12 bằng hợp của `git diff --name-only $(git merge-base HEAD titan/master)` và `git ls-files --others --exclude-standard`, trước khi commit).
 
 File của Titan bị sửa:
 
@@ -95,6 +95,13 @@ File của Titan bị sửa:
 - `src/TitanUpdater/TitanHelpSection.qml`: ẩn nút Download và hiện lý do khi bị chặn.
 - `deploy/windows/verify-installer.ps1`: đọc `QGC_ORG_NAME` (mặc định `QGroundControl`) thay vì viết cứng.
 - `test/TitanUpdater/TitanUpdaterTest.cc`, `test/TitanUpdater/TitanUpdaterTest.h`: test của Titan; sửa cho repo và tên asset theo build, thêm ca cho allowlist và digest (41/41 pass trên build có cờ DHH).
+- Bộ nhận diện DHH Rev01: các file dưới đây có tên cũ của Titan/QGC nhưng nội dung là của DHH (ghi đè nội dung, giữ tên để khỏi sửa tham chiếu). Khi lấy bản Titan, giữ bản DHH.
+  - `resources/td_full_logo_black.png`, `resources/td_full_logo_white.png` (logo toolbar), `resources/QGCLogoFull.png`, `resources/QGCLogoFull.svg`, `resources/QGCLogoArrow.svg`, `resources/QGCLogoWhite.svg`, `resources/SplashScreen.png`.
+  - `resources/icons/qgroundcontrol.ico`, `resources/icons/qgroundcontrol.png`.
+  - `deploy/windows/installheader.bmp`, `deploy/windows/WindowsQGC.ico`, `deploy/macos/qgroundcontrol.icns`, `deploy/linux/QGroundControl.svg`, `deploy/linux/QGroundControl_256.png`.
+  - `android/res/drawable-{ldpi,mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/icon.png`, `android/res/mipmap-{ldpi,mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png`.
+  - `android/res/values/ic_launcher_colors.xml` (nền icon `#08365F`), `android/res/drawable/splashscreen.xml` (nền splash `#26292E`), `android/res/mipmap-anydpi-v26/ic_launcher.xml` (trỏ sang hai vector bên dưới), `android/res/drawable/ic_launcher_foreground.xml` (viết lại: vector DHH trong vòng tròn 66dp), `android/res/drawable/ic_launcher_monochrome.xml` (file mới, cùng hình, một màu).
+  - `src/QmlControls/QGCPalette.cc`: `brandPrimary` đổi `#834514` thành `#F79421` (cả hai theme).
 
 File riêng của DHH:
 
@@ -268,6 +275,7 @@ Cách chạy workflow `DHH_Release`:
 - Luôn chạy `build-only` trước: build Windows AMD64 (NSIS, `DHHGroundControl-installer-AMD64.exe`) và Android arm64 (`DHHGroundControl.apk`), kiểm CMakeCache, cài, nâng cấp và gỡ thử installer, kiểm APK. Không phát hành gì. Artifact giữ 7 ngày.
 - Khi `build-only` xanh mới chạy `draft-release` (chỉ từ `master`): tạo release ở dạng draft kèm hai file. Tag chỉ được tạo khi người dùng bấm Publish trên GitHub. Agent không publish.
 - Build dùng `-DQGC_APP_NAME=DHHGroundControl -DQGC_ORG_NAME=DHHGroundControl -DDHH_AI_VEHICLE_COMMANDS=OFF -DDHH_UPDATE_REPOSITORY=mrhim08/DHHGroundControl`, kiểu Daily. Bước kiểm CMakeCache fail nếu một giá trị lệch hoặc build là Stable.
+- Mỗi bản phát hành cần một commit mới: bước prepare dừng nếu `HEAD` đã có tag `v*` (một commit không mang hai phiên bản). Muốn phát hành lại thì đẩy một commit mới lên `master` rồi chạy lại.
 - Workflow không gọi composite action của Titan, mọi `uses:` pin theo SHA, không dùng cache.
 
 Secret (Settings của repo, Actions secrets): `DHH_ANDROID_KEYSTORE_BASE64`, `DHH_ANDROID_KEYSTORE_PASSWORD`, `DHH_ANDROID_KEYSTORE_ALIAS`. Thiếu secret thì job Android FAIL, không có debug key thay thế. Keystore giải mã ra thư mục tạm của runner và bị xóa khi xong.
@@ -363,7 +371,7 @@ Key và dữ liệu:
 
 ## Thương hiệu và giấy phép
 
-- Chưa đổi tên, logo trong mã vì chưa có bộ nhận diện chính thức (D5); package Android của DHH đặt qua cờ configure (xem "Phát hành và cập nhật"). Không sửa trong mã nguồn giá trị mặc định của `QGC_APP_NAME` và các thông tin branding khác, package Android, icon cho tới khi có quyết định. Build DHH được phép đặt tên qua cờ configure `-DQGC_APP_NAME` và `-DQGC_ORG_NAME` (xem mục "Build và toolchain").
+- Logo, icon, màu thương hiệu đã đổi sang bộ nhận diện DHH Rev01 (xem "Danh sách móc" và mục 9 của `CHANGES.md`). Chưa đổi trong mã nguồn: giá trị mặc định của `QGC_APP_NAME` và các thông tin branding khác, package Android; package Android của DHH đặt qua cờ configure (xem "Phát hành và cập nhật"). Build DHH được phép đặt tên qua cờ configure `-DQGC_APP_NAME` và `-DQGC_ORG_NAME` (xem mục "Build và toolchain").
 - `_program/LICENSE_REGISTER.md` ghi QGC là "Apache-2.0 / GPL-3.0 dual", chưa xác minh. Việc cần kiểm trước P4.
 - Giữ nguyên `LICENSE`, `NOTICE` và credit của upstream và Titan.
 
@@ -379,6 +387,6 @@ Key và dữ liệu:
 1. Phân vai chức năng giữa Planner riêng và DHHGroundControl.
 2. Có giữ giọng nói Groq không (gửi âm thanh ra ngoài).
 3. Sau này có cho phép chế độ "AI đề xuất lệnh, người tự thao tác" không.
-4. Tên, logo, package chính thức (D5) và thời điểm rebrand.
+4. Tên và package chính thức (D5) và thời điểm rebrand. Logo, icon, màu đã áp bộ nhận diện Rev01.
 5. Giấy phép thực tế áp dụng khi phát hành (Apache-2.0 hay GPL-3.0) và tác động tới bản phát hành.
 6. Có duyệt đưa thiết kế khóa AI (L1-L5) lên trước P3 không.

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive icon monochrome layer: same shape as the foreground, single colour.
+     No background plate; all artwork lies inside the central 66dp circle
+     (max radius 32.02dp of 33dp) so launcher masks never clip it.
+     Derived from resources/QGCLogoFull.svg (256-unit viewport):
+     outer group = scale 0.54, translate (56.71, 56.58). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <group
+        android:scaleX="0.54"
+        android:scaleY="0.54"
+        android:translateX="56.71"
+        android:translateY="56.58">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M71 78 C107 50 145 35 160 47 Q164 50 165 55 C142 48 104 62 71 78 Z M157 79 C168 69 173 60 168 56 Q180 61 157 79 Z"/>
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M158 39 L224 26 L188 70 L178 57 L165 65 L170 49 L210 32 L174 47 Z"/>
+        <group
+            android:scaleX="0.99"
+            android:scaleY="0.99"
+            android:translateX="22.5"
+            android:translateY="68">
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M23 13 H60 C78 13 91 25 91 42 V58 C91 76 78 88 60 88 H23 V69 H58 C65 69 69 65 69 58 V41 C69 35 65 31 58 31 H45 V60 H23 Z"/>
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M99 13 H121 V39 H143 V13 H164 V39 H187 V13 H209 V78 Q199 82 187 86 V57 H164 V87 H143 V57 H121 V82 L110 87 H99 Z"/>
+        </group>
+        <group
+            android:scaleX="0.9"
+            android:scaleY="0.9"
+            android:translateX="13"
+            android:translateY="24">
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M130 153 H99 C77 153 62 167 62 184 C62 200 75 210 94 210 H111 Q124 210 127 198 L131 180 H104 L101 192 H114 L112 197 H95 C83 197 79 191 81 182 C83 172 90 166 102 166 H127 Z"/>
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M196 153 H170 C150 153 136 166 133 184 C130 201 142 210 161 210 H184 L187 197 H163 C152 197 148 191 150 182 C152 172 159 166 171 166 H193 Z"/>
+        </group>
+        <group android:translateY="2">
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M48 172 C19 197 29 226 66 231 C96 235 145 224 181 213 C143 235 97 245 64 242 C28 239 17 215 31 193 Q39 180 48 172 Z M193 221h9v10h-9z M207 211h9v20h-9z M221 198h9v33h-9z"/>
+        </group>
+    </group>
+</vector>

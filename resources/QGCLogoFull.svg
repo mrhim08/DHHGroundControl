@@ -1,32 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2048 2048">
-    <!-- Purple background squircle -->
-    <rect x="0" y="0" width="2048" height="2048" rx="380" ry="380" fill="#4B2C6D"/>
-
-    <!-- Logo copy 3 - topmost, smallest, most transparent -->
-    <svg x="557" y="333" width="935" height="691" viewBox="0 0 270.2 200.38" opacity="0.25">
-        <g fill="#A2DEF5">
-            <path d="M135.1,8.89l-25.6,50.69,25.6,140.8,25.6-140.8-25.6-50.69ZM0,0v28.49l106.66,28.28,25.6-50.69L0,0ZM137.95,6.08L270.2,0v28.49l-106.66,28.28-25.6-50.69Z"/>
-        </g>
-    </svg>
-
-    <!-- Logo copy 2 - medium size, 50% opacity -->
-    <svg x="416" y="395" width="1216" height="899" viewBox="0 0 270.2 200.38" opacity="0.50">
-        <g fill="#93D9F4">
-            <path d="M135.1,8.89l-25.6,50.69,25.6,140.8,25.6-140.8-25.6-50.69ZM0,0v28.49l106.66,28.28,25.6-50.69L0,0ZM137.95,6.08L270.2,0v28.49l-106.66,28.28-25.6-50.69Z"/>
-        </g>
-    </svg>
-
-    <!-- Logo copy - larger, 75% opacity -->
-    <svg x="323" y="479" width="1402" height="1037" viewBox="0 0 270.2 200.38" opacity="0.75">
-        <g fill="#7ED2F2">
-            <path d="M135.1,8.89l-25.6,50.69,25.6,140.8,25.6-140.8-25.6-50.69ZM0,0v28.49l106.66,28.28,25.6-50.69L0,0ZM137.95,6.08L270.2,0v28.49l-106.66,28.28-25.6-50.69Z"/>
-        </g>
-    </svg>
-
-    <!-- Logo - front, full size, full opacity, white -->
-    <svg x="276" y="593" width="1496" height="1106" viewBox="0 0 270.2 200.38" opacity="1.0">
-        <g fill="#FFFFFF">
-            <path d="M135.1,8.89l-25.6,50.69,25.6,140.8,25.6-140.8-25.6-50.69ZM0,0v28.49l106.66,28.28,25.6-50.69L0,0ZM137.95,6.08L270.2,0v28.49l-106.66,28.28-25.6-50.69Z"/>
-        </g>
-    </svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="0 0 256 256">
+<title>DHHGroundControl — DHH monogram correction</title>
+<rect x="6" y="6" width="244" height="244" rx="53" fill="#08365F" stroke="#00B8FF" stroke-width="3"/>
+<!-- Upper orbit and paper plane -->
+<path fill="#FFFFFF" d="M71 78 C107 50 145 35 160 47 Q164 50 165 55 C142 48 104 62 71 78 Z M157 79 C168 69 173 60 168 56 Q180 61 157 79 Z"/>
+<path fill="#F79421" d="M158 39 L224 26 L188 70 L178 57 L165 65 L170 49 L210 32 L174 47 Z"/>
+<!-- DHH: hand-traced geometry from the supplied close-up. Shared central H stem. -->
+<g transform="translate(22.5 68) scale(0.99)">
+<path fill="#FFFFFF" d="M23 13 H60 C78 13 91 25 91 42 V58 C91 76 78 88 60 88 H23 V69 H58 C65 69 69 65 69 58 V41 C69 35 65 31 58 31 H45 V60 H23 Z"/>
+<path fill="#FFFFFF" d="M99 13 H121 V39 H143 V13 H164 V39 H187 V13 H209 V78 Q199 82 187 86 V57 H164 V87 H143 V57 H121 V82 L110 87 H99 Z"/>
+</g>
+<!-- GC, geometric letterforms -->
+<g fill="#FFFFFF">
+<g transform="translate(13 24) scale(0.9)">
+<path d="M130 153 H99 C77 153 62 167 62 184 C62 200 75 210 94 210 H111 Q124 210 127 198 L131 180 H104 L101 192 H114 L112 197 H95 C83 197 79 191 81 182 C83 172 90 166 102 166 H127 Z"/>
+<path d="M196 153 H170 C150 153 136 166 133 184 C130 201 142 210 161 210 H184 L187 197 H163 C152 197 148 191 150 182 C152 172 159 166 171 166 H193 Z"/>
+</g>
+<!-- lower orbit -->
+<g transform="translate(0 2)">
+<path d="M48 172 C19 197 29 226 66 231 C96 235 145 224 181 213 C143 235 97 245 64 242 C28 239 17 215 31 193 Q39 180 48 172 Z"/>
+<rect x="193" y="221" width="9" height="10" rx="0.7"/><rect x="207" y="211" width="9" height="20" rx="0.7"/><rect x="221" y="198" width="9" height="33" rx="0.7"/>
+</g>
+</g>
 </svg>

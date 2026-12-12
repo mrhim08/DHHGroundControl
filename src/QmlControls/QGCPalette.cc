@@ -77,7 +77,7 @@ void QGCPalette::_buildMap()
 
     // Colors not affecting by theming
     //                                                      Disabled     Enabled
-    DECLARE_QGC_NONTHEMED_COLOR(brandPrimary,               "#834514", "#834514")
+    DECLARE_QGC_NONTHEMED_COLOR(brandPrimary,               "#F79421", "#F79421")
     DECLARE_QGC_NONTHEMED_COLOR(brandAccent,                "#FFB868", "#E47516")
     DECLARE_QGC_NONTHEMED_COLOR(toolStripFGColor,           "#707070", "#ffffff")
     DECLARE_QGC_NONTHEMED_COLOR(photoCaptureButtonColor,    "#707070", "#ffffff")
