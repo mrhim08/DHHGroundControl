@@ -36,7 +36,7 @@ Tiến độ công việc trong repo này (các "Phase" của phiên làm việc
 - Phase 4 (tách thư mục dữ liệu): đã làm và đã kiểm bằng chạy thật ở chế độ test; xem mục "Dữ liệu cục bộ và cô lập". Đường dẫn chế độ thường của Phase 4 ghi thiếu hậu tố " Daily", đã sửa ở Phase 5a.
 - Phase 5 (5a chế độ thường và 5b MockLink, 2026-12-11): đã chạy thật, các kiểm tra cô lập đạt, một số mục đạt có điều kiện; xem mục "Dữ liệu cục bộ và cô lập". Chờ duyệt.
 - Phase 7 (đang làm): PR #2 (https://github.com/mrhim08/DHHGroundControl/pull/2, vào `master`, chưa merge); bản Release Daily cho hiện trường (đã build, cài và chạy thử không có xe, 2026-12-12); Usage Tips của AI chuyển sang câu hỏi chỉ đọc. Xem mục "Bản Release cho hiện trường".
-- Phase 8 (mã chưa commit): updater của DHH trỏ repo DHH và chặn tải khi link hoặc digest sai; workflow phát hành chạy tay `.github/workflows/dhh-release.yml` (Windows AMD64 NSIS và Android arm64). Xem mục "Phát hành và cập nhật".
+- Phase 8 (đã phát hành v2.0.2): updater của DHH trỏ repo DHH và chặn tải khi link hoặc digest sai; workflow phát hành chạy tay `.github/workflows/dhh-release.yml` (Windows AMD64 NSIS và Android arm64). Xem mục "Phát hành và cập nhật".
 - SITL thật qua WSL2: đã bỏ theo quyết định của người dùng 2026-12-11. SITL, setup và tuning làm bằng công cụ lập kế hoạch và mô phỏng khác của người dùng; DHHGroundControl dùng khi bay thực tế ngoài hiện trường. Kiểm thử app dùng MockLink như Phase 5.
 
 ## Remote, nhánh và sync
@@ -76,7 +76,7 @@ Mục này bổ sung cho "Remote, nhánh và sync" ở trên (tag `pre-sync`, ro
 
 ### Danh sách móc
 
-Lấy bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD` (kiểm ngày 2026-12-11, 13 file). Phase 7 thêm 2 móc nên là 15 file; Phase 8 thêm 8 file (5 file Titan bị sửa, 2 file test của Titan và `dhh-release.yml`), nên là 23 file (đếm 2026-12-12). Việc đổi tên "DHH AI" và viết lại README thêm 5 file (`README.md` và 4 file Settings/Pages), nên hiện là 28 file (đếm 2026-12-12 bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD | Measure-Object`, đã commit hết). Con số này tính cả file chưa commit: dùng `git diff --name-only $(git merge-base HEAD titan/master)` (không có `HEAD` ở cuối) và cộng file untracked bằng `git ls-files --others --exclude-standard`. Bộ nhận diện DHH Rev01 (mục 9 của `CHANGES.md`) thêm 32 file (31 file nhận diện và `src/QmlControls/QGCPalette.cc`), nên là 61 file (đếm 2026-12-12 bằng hợp của `git diff --name-only $(git merge-base HEAD titan/master)` và `git ls-files --others --exclude-standard`, trước khi commit).
+Lấy bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD` (kiểm ngày 2026-12-11, 13 file). Phase 7 thêm 2 móc nên là 15 file; Phase 8 thêm 8 file (5 file Titan bị sửa, 2 file test của Titan và `dhh-release.yml`), nên là 23 file (đếm 2026-12-12). Việc đổi tên "DHH AI" và viết lại README thêm 5 file (`README.md` và 4 file Settings/Pages), nên hiện là 28 file (đếm 2026-12-12 bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD | Measure-Object`, đã commit hết). Con số này tính cả file chưa commit: dùng `git diff --name-only $(git merge-base HEAD titan/master)` (không có `HEAD` ở cuối) và cộng file untracked bằng `git ls-files --others --exclude-standard`. Bộ nhận diện DHH Rev01 (mục 9 của `CHANGES.md`) thêm 32 file (31 file nhận diện và `src/QmlControls/QGCPalette.cc`), và liên hệ ADS-B (mục 10 của `CHANGES.md`) thêm 1 file `src/TitanAdsb/AdsbInternetSource.cc`, nên là 61 file (28 + 32 + 1) (đếm 2026-12-12 bằng hợp của `git diff --name-only $(git merge-base HEAD titan/master)` và `git ls-files --others --exclude-standard`).
 
 File của Titan bị sửa:
 
@@ -219,7 +219,7 @@ Còn ở bản Release:
 
 - PX4 firmware tải qua HTTP rồi flash (`src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc:354-358`). ArduPilot dùng HTTPS.
 - UDP bind AnyIPv4 (`src/Comms/UDPLink.cc:347`, `:465-472`), kể cả link UDP thủ công, không chỉ AutoConnect. Máy trong cùng mạng giả được xe và nhận được lưu lượng GCS. Cấu hình không xóa được rủi ro này. Khi dùng SITL (hoặc SITL của công cụ khác nếu được duyệt) thì nối link thủ công tới 127.0.0.1.
-- Với bản build trước Phase 8 (cờ mặc định): TitanUpdater gọi GitHub của Titan mỗi lần mở trang Help và mời cài installer Titan, loại không có khóa AI. Bản DHH từ Phase 8 gọi `api.github.com` của repo DHH và có allowlist (xem "Phát hành và cập nhật"); chưa kiểm bằng chạy thật.
+- Với bản build trước Phase 8 (cờ mặc định): TitanUpdater gọi GitHub của Titan mỗi lần mở trang Help và mời cài installer Titan, loại không có khóa AI. Bản DHH từ Phase 8 gọi `api.github.com` của repo DHH và có allowlist (xem "Phát hành và cập nhật"); đã cập nhật thật v2.0.0 lên v2.0.2 (chưa bắt gói tin).
 - NTRIP mặc định không TLS (`src/Settings/NTRIP.SettingsGroup.json:59-64`): mật khẩu Basic và vị trí đi rõ.
 - Camera `VerifyNone` (`src/Camera/VehicleCameraControl.cc:2243`) và đường dẫn ghép từ dữ liệu xe (`:116-122`, `:2197`).
 - Tile Google và các nhà cung cấp khác qua HTTP (`src/QtLocationPlugin/Providers/GoogleMapProvider.h:43`).
@@ -267,7 +267,7 @@ Kết quả chạy thử (2026-12-12, script `.dhh-work/p7/run-normal-rel.ps1` c
 
 ## Phát hành và cập nhật
 
-Phase 8, mã chưa commit. Chưa có lần chạy thật nào của workflow trên GitHub; các điều dưới đây có được bằng đọc `.github/workflows/dhh-release.yml` và chạy test updater cục bộ.
+Phase 8, đã commit và phát hành (2026-12-12). Workflow đã chạy trên GitHub: build-only v2.0.0 xanh; draft-release v2.0.0 (commit `a4ebfe7e7`) và v2.0.2 (commit `f3e02f631`) xanh, kèm bước cài, nâng cấp, gỡ thử installer và kiểm chữ ký APK. Chủ dự án đã Publish cả hai; Latest là v2.0.2. v2.0.1 lỗi vì commit đã có tag v2.0.0, không phát hành. Chưa kiểm: asset v2.0.2 mới đối chiếu digest giữa draft và bản công khai; chưa bắt gói tin khi cập nhật; Android chưa xác nhận cài đè hay cài mới. Liên hệ ADS-B mới (mục 10 của `CHANGES.md`) chưa có trong v2.0.2.
 
 Cách chạy workflow `DHH_Release`:
 
@@ -295,6 +295,7 @@ Hành vi của updater trong bản DHH:
 - Chỉ có kênh Stable. Kênh Development báo không có bản, vì repo DHH không có release `dev`.
 - Link tải phải đúng `https://github.com/mrhim08/DHHGroundControl/releases/download/<tag>/<asset>`. Digest phải đúng dạng `sha256:` + 64 hex: thiếu digest thì nút Download bị ẩn trên Windows, sai dạng thì bị ẩn trên mọi nền tảng, và trang Help hiện lý do.
 - Các máy đã cài bản cũ (updater còn trỏ Titan) phải cài tay một lần.
+- Icon taskbar Windows: sau khi cài, icon có thể vẫn là icon cũ dù exe đã chứa icon DHH (đã gặp lúc kiểm thật). Làm mới cache icon bằng `ie4uinit.exe -show`, sau đó icon đúng. Bộ cài chưa tự làm mới icon.
 
 Rủi ro còn lại (09 nêu):
 

@@ -45,7 +45,7 @@ Các thay đổi của DHH so với baseline `dhh-baseline-2026-12-09` (TitanGro
 - PR #2: https://github.com/mrhim08/DHHGroundControl/pull/2, vào `master`, chưa merge.
 - Danh sách móc tăng từ 13 lên 15 file.
 
-## 7. Phase 8: phát hành và updater của DHH (mã chưa commit)
+## 7. Phase 8: phát hành và updater của DHH
 
 - Updater trỏ repo DHH: cờ CMake `DHH_UPDATE_REPOSITORY` (mặc định repo Titan; sai dạng `owner/name` thì configure báo lỗi) ở `src/TitanUpdater/CMakeLists.txt`. `src/TitanUpdater/TitanUpdater.{h,cc}` lấy repo từ macro, tên asset theo `QGC_APP_NAME`, allowlist link `https://github.com/<repo>/releases/download/<tag>/<asset>`, digest phải đúng dạng `sha256:` + 64 hex (thiếu digest thì chặn trên Windows, sai dạng thì chặn mọi nền tảng), thêm `Release::assetProblem` và `downloadBlockedReason`. `src/TitanUpdater/TitanHelpSection.qml` ẩn nút Download và hiện lý do.
 - `deploy/windows/verify-installer.ps1` đọc `QGC_ORG_NAME` (mặc định `QGroundControl`).
@@ -53,7 +53,9 @@ Các thay đổi của DHH so với baseline `dhh-baseline-2026-12-09` (TitanGro
 - Workflow `.github/workflows/dhh-release.yml` (file riêng của DHH): chạy tay, `version` dạng `vX.Y.Z`, `mode` là `build-only` hoặc `draft-release`; build Windows AMD64 (NSIS) và Android arm64 (package `io.github.mrhim08.dhhgroundcontrol`), kiểm CMakeCache, không dùng composite action của Titan, `uses:` pin SHA, không cache, key ký Android lấy từ secret (thiếu thì FAIL, không có debug key), keystore xóa khi xong, chỉ phát hành từ `master`, release ở dạng draft để người dùng tự Publish. Workflow chỉ chạy được sau khi file nằm trên `master`.
 - Quyết định: bản đầu là `v2.0.0` (updater so 3 số, `v1.1.0-N` thấy bản này mới hơn); chỉ có kênh Stable (Development báo không có bản); máy cài bản cũ phải cài tay một lần; gỡ cài NSIS thủ công xóa `%APPDATA%\DHHGroundControl`, nâng cấp qua updater thì giữ dữ liệu; installer chưa ký Authenticode (SmartScreen cảnh báo); không viết lại lịch sử git.
 - Rủi ro còn lại: Qt (aqtinstall) và Maven/Gradle tải về không khóa hash; `harden-runner` chỉ ở chế độ audit; tải xong rồi mới chạy installer (TOCTOU).
-- Chưa kiểm: chưa chạy workflow trên GitHub; chưa chạy installer thật ngoài CI; updater chưa thử với release thật.
+- Đã chạy trên GitHub (2026-12-12): build-only v2.0.0 xanh; draft-release v2.0.0 (commit `a4ebfe7e7`) và v2.0.2 (commit `f3e02f631`) xanh, gồm bước cài, nâng cấp và gỡ thử installer, kiểm chữ ký APK. Chủ dự án đã Publish cả hai; Latest là v2.0.2. v2.0.1 chạy lỗi vì commit đã có tag v2.0.0, không phát hành; từ đó có bước chặn ở prepare.
+- Windows: cài v2.0.0 thật, trang Help báo đúng phiên bản và repo DHH; cập nhật trong app từ v2.0.0 lên v2.0.2 thành công (exe đã cài là 2.0.2.0).
+- Chưa kiểm: asset v2.0.2 chỉ đối chiếu digest giữa draft và bản công khai, chưa tải về băm; chưa bắt gói tin khi cập nhật; Android chưa xác nhận cài đè hay cài mới, icon có bị cắt không; bộ cài thật chưa xác nhận hình ảnh riêng.
 - Danh sách móc tăng từ 15 lên 23 file. Xem `DHH_AGENTS.md` mục "Phát hành và cập nhật".
 
 ## 8. Tên hiển thị DHH AI và README
@@ -74,9 +76,10 @@ Các thay đổi của DHH so với baseline `dhh-baseline-2026-12-09` (TitanGro
 - Không đổi: tên app và tổ chức (vẫn đặt bằng cờ `-DQGC_APP_NAME`, `-DQGC_ORG_NAME`), giá trị mặc định của cờ CMake, tên class/file/khóa INI, dòng ghi công và giấy phép.
 - Các file này nằm trong "Danh sách móc" của `DHH_AGENTS.md`: khi lấy bản Titan, giữ bản DHH. Danh sách móc tăng từ 28 lên 60 file.
 - Workflow `dhh-release.yml` có bước mới: mỗi bản phát hành cần một commit mới; bước prepare dừng nếu `HEAD` đã có tag `v*`.
-- Chưa kiểm: icon trên máy Android thật, bộ cài thật và cửa sổ app thật. Đã kiểm: build Debug, boot test, `AIChatControllerTest`, `TitanUpdaterTest`, `AppSettingsTest`, icon trong file exe, và ảnh dựng thử của logo, SVG, icon Android. Chữ trắng trên nền `#F79421` của trạng thái toolbar (theme tối) có tỉ lệ tương phản thấp hơn mức 4,5:1 cho chữ thường. Đã tính (WCAG, nền đã trộn độ mờ 0,7 với nền cửa sổ): theme sáng, chữ `#333333`, cũ 3,43 thành mới 7,06; theme tối, chữ trắng, cũ 9,53 thành mới 3,84, đạt mức 3:1 cho chữ lớn. Không đổi màu chữ.
+- Chưa kiểm: icon trên máy Android thật (đã cài APK v2.0.2, chưa xác nhận icon có bị cắt), hình ảnh trong bộ cài thật (đã cài, chưa xác nhận riêng), cửa sổ app thật. Đã kiểm: build Debug, boot test, `AIChatControllerTest`, `TitanUpdaterTest`, `AppSettingsTest`, icon trong file exe, và ảnh dựng thử của logo, SVG, icon Android. Chữ trắng trên nền `#F79421` của trạng thái toolbar (theme tối) có tỉ lệ tương phản thấp hơn mức 4,5:1 cho chữ thường. Đã tính (WCAG, nền đã trộn độ mờ 0,7 với nền cửa sổ): theme sáng, chữ `#333333`, cũ 3,43 thành mới 7,06; theme tối, chữ trắng, cũ 9,53 thành mới 3,84, đạt mức 3:1 cho chữ lớn. Không đổi màu chữ.
 
 ## 10. Liên hệ trong User-Agent của nguồn ADS-B internet
 
 - Liên hệ gửi trong User-Agent cho adsb.lol (`kContact` trong `src/TitanAdsb/AdsbInternetSource.cc`) đổi từ Titan sang DHH: link repo DHH và email của chủ dự án. Nguồn này mặc định tắt.
 - Khi lấy bản Titan, giữ liên hệ DHH ở `kContact`. File này nằm trong "Danh sách móc" của `DHH_AGENTS.md`.
+- Chưa có trong v2.0.2 (phát hành 2026-12-12); vào bản sau.
