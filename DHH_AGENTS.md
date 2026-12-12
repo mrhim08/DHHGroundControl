@@ -76,7 +76,7 @@ Mục này bổ sung cho "Remote, nhánh và sync" ở trên (tag `pre-sync`, ro
 
 ### Danh sách móc
 
-Lấy bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD` (kiểm ngày 2026-12-11, 13 file). Phase 7 thêm 2 móc nên là 15 file; Phase 8 thêm 8 file (5 file Titan bị sửa, 2 file test của Titan và `dhh-release.yml`), nên hiện là 23 file (đếm 2026-12-12 bằng lệnh bên dưới, gồm file untracked). Con số này tính cả file chưa commit: dùng `git diff --name-only $(git merge-base HEAD titan/master)` (không có `HEAD` ở cuối) và cộng file untracked (hiện chỉ có `.github/workflows/dhh-release.yml`) bằng `git ls-files --others --exclude-standard`.
+Lấy bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD` (kiểm ngày 2026-12-11, 13 file). Phase 7 thêm 2 móc nên là 15 file; Phase 8 thêm 8 file (5 file Titan bị sửa, 2 file test của Titan và `dhh-release.yml`), nên là 23 file (đếm 2026-12-12). Việc đổi tên "DHH AI" và viết lại README thêm 5 file (`README.md` và 4 file Settings/Pages), nên hiện là 28 file (đếm 2026-12-12 bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD | Measure-Object`, đã commit hết). Con số này tính cả file chưa commit: dùng `git diff --name-only $(git merge-base HEAD titan/master)` (không có `HEAD` ở cuối) và cộng file untracked (hiện chỉ có `.github/workflows/dhh-release.yml`) bằng `git ls-files --others --exclude-standard`.
 
 File của Titan bị sửa:
 
@@ -86,6 +86,7 @@ File của Titan bị sửa:
 - `src/AI/CMakeLists.txt`: khai báo option `DHH_AI_VEHICLE_COMMANDS` (mặc định OFF) và định nghĩa biên dịch.
 - `src/FlyView/AIChatWidget.qml`: ẩn nút Execute và thêm nhãn "AI read-only" khi `readOnly`.
 - `test/CMakeLists.txt`: một dòng `add_subdirectory(AI)`.
+- `README.md`: viết lại cho DHH (gồm mục "Staying up to date with upstream"); sau merge Titan phải giữ bản DHH, không lấy README của Titan.
 - `.gitattributes`: một dòng `*.ascii text eol=lf`.
 - `src/AppSettings/AISettings.qml`: hai câu hỏi Usage Tips (dòng 133 và 140) đổi sang câu hỏi chỉ đọc; chuỗi mô tả giọng nói (dòng 77) đổi "Titan AI" thành "DHH AI".
 - Đổi tên hiển thị "Titan AI" thành "DHH AI" (chỉ chuỗi người dùng thấy; khóa INI, tên group, tên class và file `translations/*.ts` giữ nguyên). Sau merge Titan, tìm lại "Titan AI" trong các file này: `src/AppSettings/pages/SettingsPages.json` (tên mục, phải khớp đường dẫn trong `AIChatWidget.qml`), `src/AppSettings/pages/FlyView.SettingsUI.json` (từ khóa tìm kiếm có thêm "dhh ai"), `src/Settings/AI.SettingsGroup.json`, `src/Settings/FlyView.SettingsGroup.json`, `src/FlyView/AIChatWidget.qml`, `src/AI/AIChatController.cc`, `src/AI/AISystemPrompt.h`.

@@ -6,8 +6,6 @@
   </a>
 </p>
 
-<img src=".github/assets/screenshot.jpg" alt="The Fly View: the 2D map with internet ADS-B traffic beside the 3D map, the HUD in the video window, the telemetry panel and DHH AI" />
-
 **DHHGroundControl** is a cross-platform ground control station for MAVLink-enabled drones, supporting PX4 and ArduPilot. It is a fork of [TitanGroundControl](https://github.com/Titan-Dynamics/TitanGroundControl), which is itself a fork of [QGroundControl](https://github.com/mavlink/qgroundcontrol):
 
 > QGroundControl → TitanGroundControl → DHHGroundControl

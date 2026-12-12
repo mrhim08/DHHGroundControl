@@ -94,8 +94,8 @@
         },
         {
             "name": "showAIChatWidget",
-            "shortDesc": "Show DHH AI Command Chat in Fly View",
-            "longDesc": "Enable a chat interface to control the vehicle using natural language commands powered by DHH AI.",
+            "shortDesc": "Show DHH AI Chat",
+            "longDesc": "Show the DHH AI chat in Fly View. It explains telemetry, warnings and settings in natural language.",
             "type": "bool",
             "default": false,
             "label": "Show DHH AI Chat Widget",

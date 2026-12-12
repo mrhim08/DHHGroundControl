@@ -60,4 +60,6 @@ Các thay đổi của DHH so với baseline `dhh-baseline-2026-12-09` (TitanGro
 
 - Mọi chuỗi người dùng thấy "Titan AI" đổi thành "DHH AI": tên mục cài đặt, nhãn và thông báo trong khung chat, mô tả cài đặt, câu AI tự xưng trong prompt chỉ đọc, thông báo thiếu key. Từ khóa tìm kiếm có thêm "dhh ai". Không đổi tên class/file, khóa INI, tên group, `translations/*.ts`, `TITAN_AGENTS.md`. Các file đổi được thêm vào "Danh sách móc" trong `DHH_AGENTS.md`.
 - `README.md` viết lại thành trang giới thiệu của DHHGroundControl (tải về, thay đổi của DHH, tính năng kế thừa từ Titan, cách lấy bản mới, ghi công và giấy phép).
+- Ảnh chụp màn hình đã bỏ khỏi `README.md` (ảnh `.github/assets/screenshot.jpg` là của Titan, còn nhãn Titan và nút lệnh bay); file ảnh giữ nguyên, sẽ thêm lại khi có ảnh từ bản DHH.
+- Danh sách móc sau thay đổi này: 28 file (`git diff --name-only $(git merge-base HEAD titan/master) HEAD`), thêm `README.md` và 4 file Settings/Pages.
 - Chưa build lại và chưa chạy test sau thay đổi này. Không có test nào so chuỗi đã đổi.
