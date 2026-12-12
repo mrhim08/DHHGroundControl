@@ -138,6 +138,10 @@ set(_qgc_nsis_extra_install
         "Software\Microsoft\Windows\Windows Error Reporting\LocalDumps\@CMAKE_PROJECT_NAME@.exe" \
         "DumpFolder" "%LOCALAPPDATA%\QGCCrashDumps"
     Delete "$SMPROGRAMS\$STARTMENU_FOLDER\Uninstall.lnk"
+    ; Upgrading in place keeps the same exe path, so Explorer would keep showing the
+    ; cached old icon on the taskbar/Start. SHCNE_ASSOCCHANGED (0x08000000) with
+    ; SHCNF_FLUSHNOWAIT (0x3000) refreshes it without blocking on hung windows.
+    System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0x3000, p 0, p 0)'
 ]=]
 )
 string(CONFIGURE "${_qgc_nsis_extra_install}" CPACK_NSIS_EXTRA_INSTALL_COMMANDS @ONLY)

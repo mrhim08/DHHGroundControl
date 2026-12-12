@@ -3,6 +3,8 @@
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
+#include <QtCore/QSettings>
+#include <QtTest/QSignalSpy>
 
 #include "QGCVersionCheck.h"
 #include "TitanUpdater.h"
@@ -30,6 +32,49 @@ QByteArray releaseWithAsset(const QString& assetName, const QString& url, const 
                            {QStringLiteral("assets"), QJsonArray{asset}}};
     return QJsonDocument(root).toJson(QJsonDocument::Compact);
 }
+
+const QString kTitanRepo = QStringLiteral("Titan-Dynamics/TitanGroundControl");
+const QString kSettingsGroup = QStringLiteral("TitanUpdater");
+const QString kChannelKey = QStringLiteral("channel");
+
+/// Saves the stored channel on construction and puts it back on destruction, so a failing QCOMPARE cannot
+/// leave the test's value in the settings
+class ChannelSettingGuard
+{
+public:
+    ChannelSettingGuard()
+    {
+        QSettings settings;
+        settings.beginGroup(kSettingsGroup);
+        _hadValue = settings.contains(kChannelKey);
+        _value = settings.value(kChannelKey);
+    }
+
+    ~ChannelSettingGuard()
+    {
+        QSettings settings;
+        settings.beginGroup(kSettingsGroup);
+        if (_hadValue) {
+            settings.setValue(kChannelKey, _value);
+        } else {
+            settings.remove(kChannelKey);
+        }
+    }
+
+    ChannelSettingGuard(const ChannelSettingGuard&) = delete;
+    ChannelSettingGuard& operator=(const ChannelSettingGuard&) = delete;
+
+    static void store(int channel)
+    {
+        QSettings settings;
+        settings.beginGroup(kSettingsGroup);
+        settings.setValue(kChannelKey, channel);
+    }
+
+private:
+    bool _hadValue = false;
+    QVariant _value;
+};
 
 const QString kDigest = QStringLiteral("sha256:00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff");
 
@@ -303,6 +348,39 @@ void TitanUpdaterTest::_describeVersionIsOlderThanLaterTag()
 {
     // Behavior-keeping test: expected to pass already
     QVERIFY(QGCVersionCheck::isNewerVersion(QStringLiteral("v1.1.0-12-g3d9d34cea"), QStringLiteral("v2.0.0")));
+}
+
+void TitanUpdaterTest::_developmentChannelAvailableFollowsRepository()
+{
+    TitanUpdater updater;
+    const QVariant available = updater.property("developmentChannelAvailable");
+    QVERIFY2(available.isValid(), "TitanUpdater has no developmentChannelAvailable property");
+    QCOMPARE(available.toBool(), kRepo == kTitanRepo);
+}
+
+void TitanUpdaterTest::_storedDevelopmentChannelIsIgnoredWithoutDevelopmentChannel()
+{
+    const ChannelSettingGuard guard;
+    ChannelSettingGuard::store(static_cast<int>(TitanUpdater::Development));
+
+    TitanUpdater updater;
+    const TitanUpdater::Channel expected = (kRepo == kTitanRepo) ? TitanUpdater::Development : TitanUpdater::Stable;
+    QCOMPARE(updater.channel(), expected);
+}
+
+void TitanUpdaterTest::_setDevelopmentChannelIsRefusedWithoutDevelopmentChannel()
+{
+    const ChannelSettingGuard guard;
+    ChannelSettingGuard::store(static_cast<int>(TitanUpdater::Stable));
+
+    TitanUpdater updater;
+    QSignalSpy spy(&updater, &TitanUpdater::channelChanged);
+    QVERIFY(spy.isValid());
+    updater.setChannel(TitanUpdater::Development);
+
+    const bool titanRepo = (kRepo == kTitanRepo);
+    QCOMPARE(updater.channel(), titanRepo ? TitanUpdater::Development : TitanUpdater::Stable);
+    QCOMPARE(spy.count(), titanRepo ? 1 : 0);
 }
 
 UT_REGISTER_TEST(TitanUpdaterTest, TestLabel::Unit)

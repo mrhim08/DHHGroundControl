@@ -23,4 +23,9 @@ private slots:
     void _droppedAssetReportsItsReason_data();
     void _droppedAssetReportsItsReason();
     void _describeVersionIsOlderThanLaterTag();
+
+    // Development channel exists only when the build's update repository is the Titan one
+    void _developmentChannelAvailableFollowsRepository();
+    void _storedDevelopmentChannelIsIgnoredWithoutDevelopmentChannel();
+    void _setDevelopmentChannelIsRefusedWithoutDevelopmentChannel();
 };

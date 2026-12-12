@@ -83,3 +83,9 @@ Các thay đổi của DHH so với baseline `dhh-baseline-2026-12-09` (TitanGro
 - Liên hệ gửi trong User-Agent cho adsb.lol (`kContact` trong `src/TitanAdsb/AdsbInternetSource.cc`) đổi từ Titan sang DHH: link repo DHH và email của chủ dự án. Nguồn này mặc định tắt.
 - Khi lấy bản Titan, giữ liên hệ DHH ở `kContact`. File này nằm trong "Danh sách móc" của `DHH_AGENTS.md`.
 - Chưa có trong v2.0.2 (phát hành 2026-12-12); vào bản sau.
+
+## 11. v2.0.3
+
+- Bản DHH bỏ kênh Development: repo DHH không có release `dev`. `TitanUpdater::developmentChannelAvailable` chỉ true với repo `Titan-Dynamics/TitanGroundControl`; ở repo khác trang Help ẩn link "Development build" và ô "Update from", kênh luôn là Stable (bỏ qua giá trị đã lưu) và `setChannel(Development)` bị từ chối. Bản build Titan giữ nguyên hành vi. Đã kiểm bằng `TitanUpdaterTest` (3 test mới).
+- Bộ cài gọi `SHChangeNotify` sau khi cài để làm mới icon (`cmake/install/CPack/CreateCPackNSIS.cmake`). Chưa kiểm hiệu quả trên taskbar thật.
+- Trên repo DHH đã tắt ba workflow `welcome.yml`, `pr-checks.yml`, `cache-cleanup-pr.yml` vì GitHub mặc định chặn `pull_request_target` trên repo công khai. Tắt trong cài đặt Actions, không sửa file; không mở chặn vì lý do bảo mật.

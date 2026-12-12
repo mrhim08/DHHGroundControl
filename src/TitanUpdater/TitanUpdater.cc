@@ -67,7 +67,10 @@ TitanUpdater::TitanUpdater(QObject* parent)
 {
     QSettings settings;
     settings.beginGroup(QLatin1String(kSettingsGroup));
-    _channel = (settings.value(QLatin1String(kChannelKey), Stable).toInt() == Development) ? Development : Stable;
+    _channel = (developmentChannelAvailable() &&
+                settings.value(QLatin1String(kChannelKey), Stable).toInt() == Development)
+                   ? Development
+                   : Stable;
 }
 
 TitanUpdater::~TitanUpdater()
@@ -77,7 +80,7 @@ TitanUpdater::~TitanUpdater()
 
 void TitanUpdater::setChannel(Channel channel)
 {
-    if (channel == _channel) {
+    if (channel == _channel || (channel == Development && !developmentChannelAvailable())) {
         return;
     }
     cancel();
@@ -104,6 +107,12 @@ bool TitanUpdater::closesToInstall() const
 #else
     return false;
 #endif
+}
+
+bool TitanUpdater::developmentChannelAvailable() const
+{
+    // Only Titan's repository publishes the rolling "dev" release
+    return QLatin1String(kRepository) == QLatin1String("Titan-Dynamics/TitanGroundControl");
 }
 
 QString TitanUpdater::sourceUrl() const
