@@ -75,3 +75,8 @@ Các thay đổi của DHH so với baseline `dhh-baseline-2026-12-09` (TitanGro
 - Các file này nằm trong "Danh sách móc" của `DHH_AGENTS.md`: khi lấy bản Titan, giữ bản DHH. Danh sách móc tăng từ 28 lên 60 file.
 - Workflow `dhh-release.yml` có bước mới: mỗi bản phát hành cần một commit mới; bước prepare dừng nếu `HEAD` đã có tag `v*`.
 - Chưa kiểm: icon trên máy Android thật, bộ cài thật và cửa sổ app thật. Đã kiểm: build Debug, boot test, `AIChatControllerTest`, `TitanUpdaterTest`, `AppSettingsTest`, icon trong file exe, và ảnh dựng thử của logo, SVG, icon Android. Chữ trắng trên nền `#F79421` của trạng thái toolbar (theme tối) có tỉ lệ tương phản thấp hơn mức 4,5:1 cho chữ thường. Đã tính (WCAG, nền đã trộn độ mờ 0,7 với nền cửa sổ): theme sáng, chữ `#333333`, cũ 3,43 thành mới 7,06; theme tối, chữ trắng, cũ 9,53 thành mới 3,84, đạt mức 3:1 cho chữ lớn. Không đổi màu chữ.
+
+## 10. Liên hệ trong User-Agent của nguồn ADS-B internet
+
+- Liên hệ gửi trong User-Agent cho adsb.lol (`kContact` trong `src/TitanAdsb/AdsbInternetSource.cc`) đổi từ Titan sang DHH: link repo DHH và email của chủ dự án. Nguồn này mặc định tắt.
+- Khi lấy bản Titan, giữ liên hệ DHH ở `kContact`. File này nằm trong "Danh sách móc" của `DHH_AGENTS.md`.
