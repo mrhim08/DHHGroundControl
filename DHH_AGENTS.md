@@ -76,7 +76,7 @@ Mục này bổ sung cho "Remote, nhánh và sync" ở trên (tag `pre-sync`, ro
 
 ### Danh sách móc
 
-Lấy bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD` (kiểm ngày 2026-12-11, 13 file). Phase 7 thêm 2 móc nên là 15 file; Phase 8 thêm 8 file (5 file Titan bị sửa, 2 file test của Titan và `dhh-release.yml`), nên là 23 file (đếm 2026-12-12). Việc đổi tên "DHH AI" và viết lại README thêm 5 file (`README.md` và 4 file Settings/Pages), nên hiện là 28 file (đếm 2026-12-12 bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD | Measure-Object`, đã commit hết). Con số này tính cả file chưa commit: dùng `git diff --name-only $(git merge-base HEAD titan/master)` (không có `HEAD` ở cuối) và cộng file untracked bằng `git ls-files --others --exclude-standard`. Bộ nhận diện DHH Rev01 (mục 9 của `CHANGES.md`) thêm 32 file (31 file nhận diện và `src/QmlControls/QGCPalette.cc`), và liên hệ ADS-B (mục 10 của `CHANGES.md`) thêm 1 file `src/TitanAdsb/AdsbInternetSource.cc`, nên là 61 file (28 + 32 + 1) (đếm 2026-12-12 bằng hợp của `git diff --name-only $(git merge-base HEAD titan/master)` và `git ls-files --others --exclude-standard`).
+Lấy bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD` (kiểm ngày 2026-12-11, 13 file). Phase 7 thêm 2 móc nên là 15 file; Phase 8 thêm 8 file (5 file Titan bị sửa, 2 file test của Titan và `dhh-release.yml`), nên là 23 file (đếm 2026-12-12). Việc đổi tên "DHH AI" và viết lại README thêm 5 file (`README.md` và 4 file Settings/Pages), nên hiện là 28 file (đếm 2026-12-12 bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD | Measure-Object`, đã commit hết). Con số này tính cả file chưa commit: dùng `git diff --name-only $(git merge-base HEAD titan/master)` (không có `HEAD` ở cuối) và cộng file untracked bằng `git ls-files --others --exclude-standard`. Bộ nhận diện DHH Rev01 (mục 9 của `CHANGES.md`) thêm 32 file (31 file nhận diện và `src/QmlControls/QGCPalette.cc`), và liên hệ ADS-B (mục 10 của `CHANGES.md`) thêm 1 file `src/TitanAdsb/AdsbInternetSource.cc`, và bộ cài làm mới icon (mục 11 của `CHANGES.md`) thêm 1 file `cmake/install/CPack/CreateCPackNSIS.cmake`, nên là 62 file (28 + 32 + 1 + 1) (đếm 2026-12-13 bằng hợp của `git diff --name-only $(git merge-base HEAD titan/master)` và `git ls-files --others --exclude-standard`).
 
 File của Titan bị sửa:
 
@@ -94,7 +94,8 @@ File của Titan bị sửa:
 - `src/TitanUpdater/TitanUpdater.cc`, `src/TitanUpdater/TitanUpdater.h`: repo lấy từ macro, tên asset theo `QGC_APP_NAME`; allowlist link tải (đúng `https://github.com/<repo>/releases/download/<tag>/<asset>`); digest phải đúng dạng `sha256:` + 64 hex (thiếu digest thì chặn trên Windows, sai dạng thì chặn mọi nền tảng); `Release::assetProblem` và `downloadBlockedReason`.
 - `src/TitanUpdater/TitanHelpSection.qml`: ẩn nút Download và hiện lý do khi bị chặn.
 - `deploy/windows/verify-installer.ps1`: đọc `QGC_ORG_NAME` (mặc định `QGroundControl`) thay vì viết cứng.
-- `test/TitanUpdater/TitanUpdaterTest.cc`, `test/TitanUpdater/TitanUpdaterTest.h`: test của Titan; sửa cho repo và tên asset theo build, thêm ca cho allowlist và digest (41/41 pass trên build có cờ DHH).
+- `test/TitanUpdater/TitanUpdaterTest.cc`, `test/TitanUpdater/TitanUpdaterTest.h`: test của Titan; sửa cho repo và tên asset theo build, thêm ca cho allowlist, digest và kênh cập nhật (44/44 pass trên build có cờ DHH).
+- `cmake/install/CPack/CreateCPackNSIS.cmake`: bộ cài gọi `SHChangeNotify` sau khi cài để Windows làm mới icon (mục 11 của `CHANGES.md`). Khi lấy bản Titan, giữ phần này.
 - `src/TitanAdsb/AdsbInternetSource.cc`: liên hệ trong User-Agent (`kContact`) là của DHH (link repo và email chủ dự án), không còn của Titan; nguồn ADS-B internet mặc định tắt. Khi lấy bản Titan, giữ liên hệ DHH.
 - Bộ nhận diện DHH Rev01: các file dưới đây có tên cũ của Titan/QGC nhưng nội dung là của DHH (ghi đè nội dung, giữ tên để khỏi sửa tham chiếu). Khi lấy bản Titan, giữ bản DHH.
   - `resources/td_full_logo_black.png`, `resources/td_full_logo_white.png` (logo toolbar), `resources/QGCLogoFull.png`, `resources/QGCLogoFull.svg`, `resources/QGCLogoArrow.svg`, `resources/QGCLogoWhite.svg`, `resources/SplashScreen.png`.
@@ -278,6 +279,7 @@ Cách chạy workflow `DHH_Release`:
 - Build dùng `-DQGC_APP_NAME=DHHGroundControl -DQGC_ORG_NAME=DHHGroundControl -DDHH_AI_VEHICLE_COMMANDS=OFF -DDHH_UPDATE_REPOSITORY=mrhim08/DHHGroundControl`, kiểu Daily. Bước kiểm CMakeCache fail nếu một giá trị lệch hoặc build là Stable.
 - Mỗi bản phát hành cần một commit mới: bước prepare dừng nếu `HEAD` đã có tag `v*` (một commit không mang hai phiên bản). Muốn phát hành lại thì đẩy một commit mới lên `master` rồi chạy lại.
 - Workflow không gọi composite action của Titan, mọi `uses:` pin theo SHA, không dùng cache.
+- Trên repo DHH đã tắt ba workflow `welcome.yml`, `pr-checks.yml`, `cache-cleanup-pr.yml` (trong cài đặt Actions, không sửa file) vì GitHub mặc định chặn `pull_request_target` trên repo công khai; không mở chặn vì lý do bảo mật. Khi lấy bản Titan có workflow mới dùng `pull_request_target` thì cũng tắt.
 
 Secret (Settings của repo, Actions secrets): `DHH_ANDROID_KEYSTORE_BASE64`, `DHH_ANDROID_KEYSTORE_PASSWORD`, `DHH_ANDROID_KEYSTORE_ALIAS`. Thiếu secret thì job Android FAIL, không có debug key thay thế. Keystore giải mã ra thư mục tạm của runner và bị xóa khi xong.
 
@@ -292,10 +294,10 @@ Package ID Android `io.github.mrhim08.dhhgroundcontrol` không đổi được n
 
 Hành vi của updater trong bản DHH:
 
-- Chỉ có kênh Stable. Kênh Development báo không có bản, vì repo DHH không có release `dev`.
+- Chỉ có kênh Stable. `TitanUpdater::developmentChannelAvailable` chỉ true khi repo là `Titan-Dynamics/TitanGroundControl`; với repo khác, trang Help ẩn link "Development build" và ô "Update from", constructor bỏ qua giá trị kênh đã lưu và `setChannel(Development)` không làm gì. Lý do: repo DHH không có release `dev`.
 - Link tải phải đúng `https://github.com/mrhim08/DHHGroundControl/releases/download/<tag>/<asset>`. Digest phải đúng dạng `sha256:` + 64 hex: thiếu digest thì nút Download bị ẩn trên Windows, sai dạng thì bị ẩn trên mọi nền tảng, và trang Help hiện lý do.
 - Các máy đã cài bản cũ (updater còn trỏ Titan) phải cài tay một lần.
-- Icon taskbar Windows: sau khi cài, icon có thể vẫn là icon cũ dù exe đã chứa icon DHH (đã gặp lúc kiểm thật). Làm mới cache icon bằng `ie4uinit.exe -show`, sau đó icon đúng. Bộ cài chưa tự làm mới icon.
+- Icon taskbar Windows: sau khi cài, icon có thể vẫn là icon cũ dù exe đã chứa icon DHH (đã gặp lúc kiểm thật). Làm mới cache icon bằng `ie4uinit.exe -show`, sau đó icon đúng. Bộ cài từ v2.0.3 gọi `SHChangeNotify` sau khi cài (`cmake/install/CPack/CreateCPackNSIS.cmake`); chưa kiểm hiệu quả trên taskbar thật.
 
 Rủi ro còn lại (09 nêu):
 
