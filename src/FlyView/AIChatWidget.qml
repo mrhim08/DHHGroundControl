@@ -117,7 +117,7 @@ Rectangle {
             spacing: _margins
 
             QGCLabel {
-                text: qsTr("Titan AI")
+                text: qsTr("DHH AI")
                 font.bold: true
                 Layout.fillWidth: true
             }
@@ -166,7 +166,7 @@ Rectangle {
                 id: apiKeyWarning
                 anchors.centerIn: parent
                 width: parent.width - _margins
-                text: qsTr("API key not configured. Go to Application Settings > Titan AI to enter your Claude API key.")
+                text: qsTr("API key not configured. Go to Application Settings > DHH AI to enter your Claude API key.")
                 wrapMode: Text.WordWrap
                 horizontalAlignment: Text.AlignHCenter
                 color: qgcPal.warningText

@@ -74,7 +74,7 @@ SettingsPage {
 
         QGCLabel {
             Layout.fillWidth:   true
-            text:               qsTr("When enabled, Titan AI will speak responses aloud.")
+            text:               qsTr("When enabled, DHH AI will speak responses aloud.")
             wrapMode:           Text.WordWrap
             font.pointSize:     ScreenTools.smallFontPointSize
             color:              qgcPal.text

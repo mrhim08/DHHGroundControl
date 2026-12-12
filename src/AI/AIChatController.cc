@@ -680,7 +680,7 @@ void AIChatController::_sendToClaudeAPI(const QString& userMessage)
     QString apiKey = aiSettings->claudeApiKey()->rawValue().toString();
 
     if (apiKey.isEmpty()) {
-        _errorMessage = tr("Claude API key not configured. Please set it in Titan AI settings.");
+        _errorMessage = tr("Claude API key not configured. Please set it in DHH AI settings.");
         emit errorMessageChanged();
         _addMessage(MessageRole::System, _errorMessage);
         return;
@@ -1031,7 +1031,7 @@ void AIChatController::_processAIResponse(const QByteArray& responseData)
             }
             qCWarning(AIChatControllerLog) << "AI read-only: dropped" << droppedNames.count() << "action(s):" << droppedNames;
             const QString prefix = QStringLiteral("[AI read-only: no command sent]");
-            message = message.isEmpty() ? prefix + QLatin1Char(' ') + tr("Titan AI can only explain, it cannot control the vehicle.")
+            message = message.isEmpty() ? prefix + QLatin1Char(' ') + tr("DHH AI can only explain, it cannot control the vehicle.")
                                         : prefix + QLatin1Char(' ') + message;
             actionsList.clear();
         }
