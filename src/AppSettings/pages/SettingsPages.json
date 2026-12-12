@@ -36,7 +36,7 @@
             "pageDefinition": "CommLinks.SettingsUI.json"
         },
         {
-            "name": "Titan AI",
+            "name": "DHH AI",
             "qml": "AISettings.qml",
             "icon": "qrc:/InstrumentValueIcons/conversation.svg",
             "sections": [

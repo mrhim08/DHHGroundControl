@@ -22,7 +22,7 @@
 {
     "name":         "enableTextToSpeech",
     "shortDesc":    "Enable Text-to-Speech response",
-    "longDesc":     "When enabled, Titan AI will speak responses aloud using text-to-speech",
+    "longDesc":     "When enabled, DHH AI will speak responses aloud using text-to-speech",
     "type":         "bool",
     "default":      true,
     "label":        "Enable Text-to-Speech"
