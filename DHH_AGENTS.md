@@ -29,7 +29,7 @@ Nguồn: `_program/MASTER_ROADMAP.md:14`.
 | P3 | Nhận diện thương hiệu, rebrand, khóa AI | Chưa làm |
 | P4 | Phát hành (cần license rõ và AI đã khóa) | Chưa làm |
 
-Blocker mở: D3 (toolchain), D5 (chưa có bộ nhận diện chính thức), T1 (Titan AI ra được lệnh bay). Chi tiết ở `_program/BLOCKERS.md`.
+Blocker mở: D3 (toolchain), D5 (chưa có bộ nhận diện chính thức), T1 (DHH AI ra được lệnh bay). Chi tiết ở `_program/BLOCKERS.md`.
 
 Tiến độ công việc trong repo này (các "Phase" của phiên làm việc, khác với bảng pha chương trình ở trên):
 
@@ -87,7 +87,8 @@ File của Titan bị sửa:
 - `src/FlyView/AIChatWidget.qml`: ẩn nút Execute và thêm nhãn "AI read-only" khi `readOnly`.
 - `test/CMakeLists.txt`: một dòng `add_subdirectory(AI)`.
 - `.gitattributes`: một dòng `*.ascii text eol=lf`.
-- `src/AppSettings/AISettings.qml`: hai câu hỏi Usage Tips (dòng 133 và 140) đổi sang câu hỏi chỉ đọc.
+- `src/AppSettings/AISettings.qml`: hai câu hỏi Usage Tips (dòng 133 và 140) đổi sang câu hỏi chỉ đọc; chuỗi mô tả giọng nói (dòng 77) đổi "Titan AI" thành "DHH AI".
+- Đổi tên hiển thị "Titan AI" thành "DHH AI" (chỉ chuỗi người dùng thấy; khóa INI, tên group, tên class và file `translations/*.ts` giữ nguyên). Sau merge Titan, tìm lại "Titan AI" trong các file này: `src/AppSettings/pages/SettingsPages.json` (tên mục, phải khớp đường dẫn trong `AIChatWidget.qml`), `src/AppSettings/pages/FlyView.SettingsUI.json` (từ khóa tìm kiếm có thêm "dhh ai"), `src/Settings/AI.SettingsGroup.json`, `src/Settings/FlyView.SettingsGroup.json`, `src/FlyView/AIChatWidget.qml`, `src/AI/AIChatController.cc`, `src/AI/AISystemPrompt.h`.
 - `src/TitanUpdater/CMakeLists.txt`: cờ `DHH_UPDATE_REPOSITORY` (mặc định là repo Titan; sai dạng `owner/name` thì configure báo lỗi), truyền thành macro biên dịch.
 - `src/TitanUpdater/TitanUpdater.cc`, `src/TitanUpdater/TitanUpdater.h`: repo lấy từ macro, tên asset theo `QGC_APP_NAME`; allowlist link tải (đúng `https://github.com/<repo>/releases/download/<tag>/<asset>`); digest phải đúng dạng `sha256:` + 64 hex (thiếu digest thì chặn trên Windows, sai dạng thì chặn mọi nền tảng); `Release::assetProblem` và `downloadBlockedReason`.
 - `src/TitanUpdater/TitanHelpSection.qml`: ẩn nút Download và hiện lý do khi bị chặn.
@@ -181,7 +182,7 @@ Phát hiện Phase 5a: build mặc định định nghĩa `QGC_DAILY_BUILD` (`sr
   - Hộp "Preferences" lần đầu vẫn hiện vì chưa chọn (suy ra từ `MainWindow.qml:31-33`, chưa quan sát).
 - Phase 5 S7 (chế độ thường, MockLink ArduCopter trong bản Debug, 2026-12-11, thao tác bằng computer-use; `run-normal.ps1 -WaitSeconds 540`, app thoát sạch sau 541 s):
   - Cô lập: A1 hash prefs của app khác không đổi; A2 đạt; A3 đạt (các mục đổi ngoài app: mtime `%LOCALAPPDATA%\Temp` và thư mục tạm, cấu hình của các công cụ lập trình khác chạy song song trên máy; mã nguồn không nhắc các đường dẫn này); A4 đạt; A5 đạt (chỉ có link "ArduCopter MockLink", 3 kênh cho một link theo `MockLink.cc:535-547`, không có link AutoConnect). Hạn chế của A5: tên link chỉ lộ trong log khi ngắt hoặc lỗi (`LinkManager.cc:309` và các dòng retry), nên link còn mở lúc thoát không được đếm.
-  - Chức năng: B1 telemetry (GPS 8, pin 55%, heading) đạt; B2 bảng tham số tải đủ, chỉ xem, đạt; B3 khung Titan AI có nhãn "AI read-only" và không có nút Execute, đạt có điều kiện vì chưa có key nên chưa thấy action bị chặn trên UI; B4 đạt bằng đọc mã (`AIChatController.cc:210-223`, `:1026-1039`, `:1142-1145`, `:1496-1502`, `kReadOnly` ở `AIChatController.h:75`, CMakeCache `DHH_AI_VEHICLE_COMMANDS=OFF`); B5 không arm, không ghi tham số, đạt có điều kiện (dựa trên ảnh chụp, không có log).
+  - Chức năng: B1 telemetry (GPS 8, pin 55%, heading) đạt; B2 bảng tham số tải đủ, chỉ xem, đạt; B3 khung DHH AI có nhãn "AI read-only" và không có nút Execute, đạt có điều kiện vì chưa có key nên chưa thấy action bị chặn trên UI; B4 đạt bằng đọc mã (`AIChatController.cc:210-223`, `:1026-1039`, `:1142-1145`, `:1496-1502`, `kReadOnly` ở `AIChatController.h:75`, CMakeCache `DHH_AI_VEHICLE_COMMANDS=OFF`); B5 không arm, không ghi tham số, đạt có điều kiện (dựa trên ảnh chụp, không có log).
   - Cách làm: bật `showAIChatWidget` trong INI Daily. Phải bấm "Stop One MockLink" trước khi đóng app (xe đang nối thì app hỏi xác nhận khi đóng; suy ra từ `src/MainWindow/MainWindow.qml:273-318`, chưa quan sát).
   - Mạng (soát bằng đọc mã, chưa bắt gói tin): tra firmware ArduPilot qua HTTP khi nối xe, chỉ hiển thị (`APMFirmwarePlugin.cc:1124`); tile Google qua HTTP (`GoogleMapProvider.h:43`); `QGCVersionCheck` không chạy ở bản Daily (`QGCApplication.cc:377-379`), tức app không GET `.version.txt` ở chế độ thường của build này; TitanUpdater chỉ chạy từ Help. INI có `PublicLog=true`; đã kiểm ở Phase 7: tự tải log lên chỉ áp dụng cho PX4, cần có email và phải bật ghi log, ArduPilot không bị.
   - Chưa kiểm: hành vi chặn action của AI trên giao diện khi có key, nội dung mạng thực tế.
