@@ -36,7 +36,7 @@ Tiến độ công việc trong repo này (các "Phase" của phiên làm việc
 - Phase 4 (tách thư mục dữ liệu): đã làm và đã kiểm bằng chạy thật ở chế độ test; xem mục "Dữ liệu cục bộ và cô lập". Đường dẫn chế độ thường của Phase 4 ghi thiếu hậu tố " Daily", đã sửa ở Phase 5a.
 - Phase 5 (5a chế độ thường và 5b MockLink, 2026-12-11): đã chạy thật, các kiểm tra cô lập đạt, một số mục đạt có điều kiện; xem mục "Dữ liệu cục bộ và cô lập". Chờ duyệt.
 - Phase 7 (đang làm): PR #2 (https://github.com/mrhim08/DHHGroundControl/pull/2, vào `master`, chưa merge); bản Release Daily cho hiện trường (đã build, cài và chạy thử không có xe, 2026-12-12); Usage Tips của AI chuyển sang câu hỏi chỉ đọc. Xem mục "Bản Release cho hiện trường".
-- Phase 8 (đã phát hành v2.0.2): updater của DHH trỏ repo DHH và chặn tải khi link hoặc digest sai; workflow phát hành chạy tay `.github/workflows/dhh-release.yml` (Windows AMD64 NSIS và Android arm64). Xem mục "Phát hành và cập nhật".
+- Phase 8 (đã phát hành v2.0.2, v2.0.3 là bản hiện hành, đang làm v2.0.4): updater của DHH trỏ repo DHH và chặn tải khi link hoặc digest sai; workflow phát hành chạy tay `.github/workflows/dhh-release.yml` (Windows AMD64 NSIS và Android arm64). Xem mục "Phát hành và cập nhật".
 - SITL thật qua WSL2: đã bỏ theo quyết định của người dùng 2026-12-11. SITL, setup và tuning làm bằng công cụ lập kế hoạch và mô phỏng khác của người dùng; DHHGroundControl dùng khi bay thực tế ngoài hiện trường. Kiểm thử app dùng MockLink như Phase 5.
 
 ## Remote, nhánh và sync
@@ -76,7 +76,7 @@ Mục này bổ sung cho "Remote, nhánh và sync" ở trên (tag `pre-sync`, ro
 
 ### Danh sách móc
 
-Lấy bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD` (kiểm ngày 2026-12-11, 13 file). Phase 7 thêm 2 móc nên là 15 file; Phase 8 thêm 8 file (5 file Titan bị sửa, 2 file test của Titan và `dhh-release.yml`), nên là 23 file (đếm 2026-12-12). Việc đổi tên "DHH AI" và viết lại README thêm 5 file (`README.md` và 4 file Settings/Pages), nên hiện là 28 file (đếm 2026-12-12 bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD | Measure-Object`, đã commit hết). Con số này tính cả file chưa commit: dùng `git diff --name-only $(git merge-base HEAD titan/master)` (không có `HEAD` ở cuối) và cộng file untracked bằng `git ls-files --others --exclude-standard`. Bộ nhận diện DHH Rev01 (mục 9 của `CHANGES.md`) thêm 32 file (31 file nhận diện và `src/QmlControls/QGCPalette.cc`), và liên hệ ADS-B (mục 10 của `CHANGES.md`) thêm 1 file `src/TitanAdsb/AdsbInternetSource.cc`, và bộ cài làm mới icon (mục 11 của `CHANGES.md`) thêm 1 file `cmake/install/CPack/CreateCPackNSIS.cmake`, nên là 62 file (28 + 32 + 1 + 1) (đếm 2026-12-13 bằng hợp của `git diff --name-only $(git merge-base HEAD titan/master)` và `git ls-files --others --exclude-standard`).
+Lấy bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD` (kiểm ngày 2026-12-11, 13 file). Phase 7 thêm 2 móc nên là 15 file; Phase 8 thêm 8 file (5 file Titan bị sửa, 2 file test của Titan và `dhh-release.yml`), nên là 23 file (đếm 2026-12-12). Việc đổi tên "DHH AI" và viết lại README thêm 5 file (`README.md` và 4 file Settings/Pages), nên hiện là 28 file (đếm 2026-12-12 bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD | Measure-Object`, đã commit hết). Con số này tính cả file chưa commit: dùng `git diff --name-only $(git merge-base HEAD titan/master)` (không có `HEAD` ở cuối) và cộng file untracked bằng `git ls-files --others --exclude-standard`. Bộ nhận diện DHH Rev01 (mục 9 của `CHANGES.md`) thêm 32 file (31 file nhận diện và `src/QmlControls/QGCPalette.cc`), và liên hệ ADS-B (mục 10 của `CHANGES.md`) thêm 1 file `src/TitanAdsb/AdsbInternetSource.cc`, và bộ cài làm mới icon (mục 11 của `CHANGES.md`) thêm 1 file `cmake/install/CPack/CreateCPackNSIS.cmake`, nên là 62 file (28 + 32 + 1 + 1) (đếm 2026-12-13 bằng hợp của `git diff --name-only $(git merge-base HEAD titan/master)` và `git ls-files --others --exclude-standard`). v2.0.4 (mục 12 của `CHANGES.md`) thêm 13 file (`QGCApplication.cc`, `QGroundControlQmlGlobal.cc`, `ParameterManager.cc`, `MissionController.cc`, `LandingComplexItem.cc`, `CorridorScanComplexItem.cc`, `StructureScanComplexItem.cc`, `SurveyComplexItem.cc`, `KMLPlanDomDocument.cc`, `LinkInterface.cc`, `QGCVersionCheck.cc`, `MultiVehicleManager.cc`, `Video.SettingsGroup.json`) và 4 file test (`test/Settings/AppSettingsTest.{h,cc}`, `FlyViewSettingsTest.{h,cc}`): 17 file mới, nên là 79 file (đếm 2026-12-13 bằng cách trên; `TitanUpdater.cc` và `FlyView.SettingsGroup.json` đã có trong danh sách).
 
 File của Titan bị sửa:
 
@@ -171,7 +171,7 @@ Phân loại của Phase 2c, đối chiếu bằng tên test (chưa đối chi�
 
 Mục tiêu: app DHH không đọc hay ghi dữ liệu của Titan, QGC hay dự án khác trên cùng máy (ví dụ prefs và thư mục dữ liệu của các app khác).
 
-Phát hiện Phase 5a: build mặc định định nghĩa `QGC_DAILY_BUILD` (`src/CMakeLists.txt:185` khi `QGC_STABLE_BUILD` OFF, `cmake/CustomOptions.cmake:57`), nên ở chế độ thường `applicationName` là `DHHGroundControl Daily` (`src/QGCApplication.cc:88-95`). Chế độ test (T1, `--unittest`, `--simple-boot-test`) không có hậu tố này.
+Phát hiện Phase 5a: build mặc định định nghĩa `QGC_DAILY_BUILD` (`src/CMakeLists.txt:185` khi `QGC_STABLE_BUILD` OFF, `cmake/CustomOptions.cmake:57`), nên ở chế độ thường `applicationName` là `DHHGroundControl Daily` (`src/QGCApplication.cc:88-95`). Chế độ test (T1, `--unittest`, `--simple-boot-test`) không có hậu tố này. Từ v2.0.4 tên hiển thị tách khỏi tên lưu: `applicationName` vẫn quyết định INI, cache, savePath và thư mục dữ liệu, còn `setApplicationDisplayName(QGC_APP_NAME)` đặt chữ người dùng thấy (`QGroundControl.appName`, thông báo, tiêu đề hộp thoại) nên không có "Daily". Không đổi `applicationName` thành tên hiển thị: cài đặt đã lưu sẽ mất.
 
 Đường dẫn chế độ thường (đã thấy khi chạy thật, trừ dòng AppData/ParamCache):
 
@@ -220,7 +220,7 @@ Còn ở bản Release:
 
 - PX4 firmware tải qua HTTP rồi flash (`src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc:354-358`). ArduPilot dùng HTTPS.
 - UDP bind AnyIPv4 (`src/Comms/UDPLink.cc:347`, `:465-472`), kể cả link UDP thủ công, không chỉ AutoConnect. Máy trong cùng mạng giả được xe và nhận được lưu lượng GCS. Cấu hình không xóa được rủi ro này. Khi dùng SITL (hoặc SITL của công cụ khác nếu được duyệt) thì nối link thủ công tới 127.0.0.1.
-- Với bản build trước Phase 8 (cờ mặc định): TitanUpdater gọi GitHub của Titan mỗi lần mở trang Help và mời cài installer Titan, loại không có khóa AI. Bản DHH từ Phase 8 gọi `api.github.com` của repo DHH và có allowlist (xem "Phát hành và cập nhật"); đã cập nhật thật v2.0.0 lên v2.0.2 (chưa bắt gói tin).
+- Với bản build trước Phase 8 (cờ mặc định): TitanUpdater gọi GitHub của Titan mỗi lần mở trang Help và mời cài installer Titan, loại không có khóa AI. Bản DHH từ Phase 8 gọi `api.github.com` của repo DHH và có allowlist (xem "Phát hành và cập nhật"); đã cập nhật thật v2.0.0 lên v2.0.2 và v2.0.2 lên v2.0.3 (chưa bắt gói tin).
 - NTRIP mặc định không TLS (`src/Settings/NTRIP.SettingsGroup.json:59-64`): mật khẩu Basic và vị trí đi rõ.
 - Camera `VerifyNone` (`src/Camera/VehicleCameraControl.cc:2243`) và đường dẫn ghép từ dữ liệu xe (`:116-122`, `:2197`).
 - Tile Google và các nhà cung cấp khác qua HTTP (`src/QtLocationPlugin/Providers/GoogleMapProvider.h:43`).
@@ -268,7 +268,7 @@ Kết quả chạy thử (2026-12-12, script `.dhh-work/p7/run-normal-rel.ps1` c
 
 ## Phát hành và cập nhật
 
-Phase 8, đã commit và phát hành (2026-12-12). Workflow đã chạy trên GitHub: build-only v2.0.0 xanh; draft-release v2.0.0 (commit `a4ebfe7e7`) và v2.0.2 (commit `f3e02f631`) xanh, kèm bước cài, nâng cấp, gỡ thử installer và kiểm chữ ký APK. Chủ dự án đã Publish cả hai; Latest là v2.0.2. v2.0.1 lỗi vì commit đã có tag v2.0.0, không phát hành. Chưa kiểm: asset v2.0.2 mới đối chiếu digest giữa draft và bản công khai; chưa bắt gói tin khi cập nhật; Android chưa xác nhận cài đè hay cài mới. Liên hệ ADS-B mới (mục 10 của `CHANGES.md`) chưa có trong v2.0.2.
+Phase 8, đã commit và phát hành (2026-12-12). Workflow đã chạy trên GitHub: build-only v2.0.0 xanh; draft-release v2.0.0 (commit `a4ebfe7e7`) và v2.0.2 (commit `f3e02f631`) xanh, kèm bước cài, nâng cấp, gỡ thử installer và kiểm chữ ký APK. Chủ dự án đã Publish cả hai. v2.0.1 lỗi vì commit đã có tag v2.0.0, không phát hành. Xác nhận 2026-12-13: v2.0.3 (commit `81e010b5f`) đã phát hành và là Latest; CI biên dịch, cài, nâng cấp, gỡ bộ cài thành công; Windows cập nhật trong app từ v2.0.2 lên v2.0.3 thành công (exe 2.0.3.0); chủ dự án xác nhận trang Help, APK cài đè và icon Android ổn. Chưa kiểm: asset mới đối chiếu digest giữa draft và bản công khai; chưa bắt gói tin khi cập nhật; hiệu quả làm mới icon taskbar. Liên hệ ADS-B mới (mục 10 của `CHANGES.md`) chưa có trong v2.0.2.
 
 Cách chạy workflow `DHH_Release`:
 
