@@ -68,7 +68,7 @@
         },
         {
             "name": "hudOverlay",
-            "shortDesc": "Overlay the Titan HUD (attitude, speed, altitude, heading) on the video.",
+            "shortDesc": "Overlay the DHH HUD (attitude, speed, altitude, heading) on the video.",
             "type": "bool",
             "default": true,
             "label": "HUD overlay",
