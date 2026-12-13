@@ -15,6 +15,7 @@
 #include <QtCore/QSysInfo>
 #include <QtCore/QTemporaryDir>
 #include <QtGui/QDesktopServices>
+#include <QtGui/QGuiApplication>
 #include <QtNetwork/QNetworkAccessManager>
 #include <QtNetwork/QNetworkReply>
 #include <QtNetwork/QNetworkRequest>
@@ -423,7 +424,7 @@ bool TitanUpdater::_installAppImage()
     const QString waitThenStart = QStringLiteral("while kill -0 %1 2>/dev/null; do sleep 0.2; done; exec \"$0\"")
                                       .arg(QCoreApplication::applicationPid());
     if (!QProcess::startDetached(QStringLiteral("/bin/sh"), {QStringLiteral("-c"), waitThenStart, target})) {
-        _setState(Failed, tr("Updated; start %1 again to use it").arg(QCoreApplication::applicationName()));
+        _setState(Failed, tr("Updated; start %1 again to use it").arg(QGuiApplication::applicationDisplayName()));
         return false;
     }
     return true;
