@@ -95,6 +95,9 @@ QGCApplication::QGCApplication(int& argc, char* argv[], const QGCCommandLinePars
 #endif
     }
     setApplicationName(applicationName);
+    // applicationName decides the INI file, caches and save path, so it keeps the "Daily" suffix.
+    // The name shown to the user comes from applicationDisplayName and never carries it.
+    setApplicationDisplayName(QStringLiteral(QGC_APP_NAME));
     setDesktopFileName(QGC_PACKAGE_NAME);
     setOrganizationName(QGC_ORG_NAME);
     setOrganizationDomain(QGC_ORG_DOMAIN);
@@ -368,7 +371,7 @@ void QGCApplication::_initForNormalAppBoot()
     if (_settingsUpgraded) {
         showAppMessage(tr("The format for %1 saved settings has been modified. "
                           "Your saved settings have been reset to defaults.")
-                           .arg(applicationName()));
+                           .arg(applicationDisplayName()));
     }
 
     // Connect links with flag AutoconnectLink
@@ -444,7 +447,7 @@ void QGCApplication::showCriticalVehicleMessage(const QString& message)
 
 void QGCApplication::showAppMessage(const QString& message, const QString& title)
 {
-    const QString dialogTitle = title.isEmpty() ? applicationName() : title;
+    const QString dialogTitle = title.isEmpty() ? applicationDisplayName() : title;
 
     if (runningUnitTests()) {
         // Logged under QGCAppMessageLog so tests can assert expected dialogs via

@@ -9,4 +9,6 @@ class FlyViewSettingsTest : public UnitTest
 private slots:
     void _defaults();
     void _useGeoMapEngineToggle();
+    void _hudInstrumentNamedDhh();
+    void _hudOverlayDescriptionNamedDhh();
 };

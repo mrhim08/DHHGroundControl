@@ -11,6 +11,9 @@ class AppSettingsTest : public UnitTest
 private slots:
     void _preferredFirmwareClassEnumFiltered();
     void _offlineEditingFirmwareClassEnumFiltered();
+    void _displayNameHasNoDailySuffix();
+    void _appNameQmlMatchesDisplayName();
+    void _storageNameStaysApplicationName();
 
 private:
     void _verifyFirmwareClassEnumFiltered(Fact *fact);
