@@ -39,6 +39,16 @@ QGC_LOGGING_CATEGORY(MockLinkVerboseLog, "Comms.MockLink.MockLink:verbose")
 
 std::atomic<int> MockLink::_nextVehicleSystemId{128};
 
+// Wrap within 128..254: 255 is the GCS system id and 0 is not a valid MAVLink system id
+static constexpr unsigned int FIRST_VEHICLE_SYSTEM_ID = 128;
+static constexpr unsigned int VEHICLE_SYSTEM_ID_COUNT = 127;
+
+int MockLink::_systemIdForCounter(int counter)
+{
+    return static_cast<int>(FIRST_VEHICLE_SYSTEM_ID +
+                            (static_cast<unsigned int>(counter) - FIRST_VEHICLE_SYSTEM_ID) % VEHICLE_SYSTEM_ID_COUNT);
+}
+
 QList<MockLink::FlightMode_t> MockLink::_availableFlightModes = {
     // Mode Name                Standard Mode               Custom Mode                         CanBeSet    adv
     { "Manual",                 0,                          PX4CustomMode::MANUAL,              true,       true },
@@ -171,7 +181,8 @@ MockLink::MockLink(SharedLinkConfigurationPtr &config, QObject *parent)
     , _stayMavlinkV1(_mockConfig->stayMavlinkV1())
     , _ftpCapability(_mockConfig->ftpCapability())
     , _sendRadioStatusEnabled(_mockConfig->sendRadioStatus())
-    , _vehicleSystemId(_mockConfig->incrementVehicleId() ? _nextVehicleSystemId++ : static_cast<int>(_nextVehicleSystemId))
+    , _vehicleSystemId(_systemIdForCounter(_mockConfig->incrementVehicleId() ? _nextVehicleSystemId++
+                                                            : _nextVehicleSystemId.load()))
     , _vehicleLatitude(_defaultVehicleLatitude + ((_vehicleSystemId - 128) * 0.0001))
     , _vehicleLongitude(_defaultVehicleLongitude + ((_vehicleSystemId - 128) * 0.0001))
     , _boardVendorId(_mockConfig->boardVendorId())
