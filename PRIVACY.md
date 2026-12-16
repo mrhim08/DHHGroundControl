@@ -1,0 +1,58 @@
+# Privacy
+
+Effective date: 2026-12-16
+
+This page describes what DHHGroundControl sends over the network and what it stores on your device. It is **based on source review; not a network capture.** Behavior may differ in your build or settings, and the code changes over time. If you find a difference, please open an issue.
+
+## Summary
+
+- The project runs no server and has no account system. It does not collect your data.
+- The app has no analytics and no crash-reporting service.
+- Data leaves your device only when the app contacts a service listed below, a server you enter yourself, a URL supplied by your vehicle, or a MAVLink link you set up. Those services have their own privacy policies.
+- Your API keys, NTRIP password and map tokens are saved as plain text in the app's settings file (see "Stored on your device").
+
+## What the app can send, and to whom
+
+"Default" means the setting as shipped. Check your own settings.
+
+| Feature | Default | Where it goes | What is sent |
+| --- | --- | --- | --- |
+| AI chat | Off; you must enter your own key | `api.anthropic.com` (Anthropic) | When you send a message: your API key, up to the last 11 chat messages, any points of interest you added, and your custom context text. If "Include vehicle state" is on (default), also firmware and vehicle type, armed/flying state, flight mode, altitude, ground speed, heading, vehicle and Home position at full precision, and distance and bearing to Home. |
+| Voice input | Needs a Groq key and a press of the microphone button | `api.groq.com` (Groq) | A WAV recording from the microphone. It is written to a temporary file in the system Temp folder, usually deleted after the reply comes back. |
+| Internet ADS-B | Off | `opendata.adsb.fi`, or a server you choose | Vehicle position or map center (5 decimal places, about 1 m) and a search radius, every 1.1 s for adsb.fi and every 3 s for other servers. The request names the app, its version and the project's contact; it contains no personal details of yours. |
+| Map tiles | On | The map provider you pick (the default is Google, over plain HTTP, not encrypted) | Tile coordinates, your IP address, and the provider token if you entered one. The 3D map loads satellite imagery from the satellite provider that matches your 2D map choice (Google Satellite if none matches), and loads elevation data only from `s3.amazonaws.com`, when you open it. |
+| Terrain height | On, no off switch found | `terrain-ce.suite.auterion.com` (HTTPS) | Cells of about 0.01 degree around the vehicle or mission, and your IP address. |
+| Update check | When you open the Help page | `api.github.com` | A request for the latest release. The installer is downloaded from GitHub only when you press Download. |
+| Firmware version check | On connecting an ArduPilot or PX4 vehicle; no off switch found | `firmware.ardupilot.org` (plain HTTP) for ArduPilot, `api.github.com` for PX4 | The vehicle type (ArduPilot only, in the URL) and your IP address. |
+| PX4 log upload | Auto-upload is on, but log recording is off and the email is empty, so nothing is uploaded until you set them | `logs.px4.io` | PX4 vehicles only. The flight log file and these form fields: your email, description, source ("QGroundControl"), app version, type, wind speed, rating, public flag, feedback ("None Given" if empty) and video URL ("None" if empty). Uploads are marked public by default. |
+| NTRIP | Off | The server you enter | Your NTRIP user name and password, and your position (GGA message). TLS is off by default. |
+| MAVLink forwarding / Remote Support | Off | The server you choose, or `support.ardupilot.org` | All telemetry from the vehicle. |
+| Vehicle metadata | When a vehicle connects | URLs given by the vehicle (camera definitions and component metadata such as parameters and events) | Download requests, so your IP address. |
+| Firmware download | Lists load when you open Firmware Setup; files download when you flash | `firmware.ardupilot.org` (manifest, ArduPilot firmware, SiK radio files), `api.github.com` (PX4 release list), `px4-travis.s3.amazonaws.com` (PX4 firmware, plain HTTP), or a URL you enter | Download requests, so your IP address. |
+| ArduPilot frame parameters | When you load a frame parameter file in Airframe setup | `api.github.com`, then `raw.githubusercontent.com` | A download request, so your IP address. |
+
+Other map providers (for example Bing, Esri, OpenStreetMap, Mapbox) are contacted the same way if you select them; several use plain HTTP. Video streams go to the address you configure or the one your vehicle's camera reports. RTK/GPS and ADS-B TCP connections go to the addresses you configure; UDP GPS input listens on the port you choose on all network interfaces. MAVLink traffic to your vehicle goes over the links you set up. The app also listens for vehicles on UDP port 14550 on your local network (autoconnect).
+
+Third-party policies: [Anthropic](https://www.anthropic.com/legal/privacy), [Groq](https://groq.com/privacy-policy), [Google](https://policies.google.com/privacy), [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). For adsb.fi, PX4 (`logs.px4.io`), ArduPilot (`firmware.ardupilot.org`, `support.ardupilot.org`), Auterion (`terrain-ce.suite.auterion.com`) and Amazon S3 (`s3.amazonaws.com`, `px4-travis.s3.amazonaws.com`), see the policy on the site of each service.
+
+## Stored on your device
+
+- API keys (Anthropic, Groq), the NTRIP password and map provider tokens are saved as plain text in the app's settings file. Anyone with access to your account or device files can read them.
+- A telemetry log is saved when a connection closes, if the vehicle was armed during it (on by default).
+- Map tiles are cached.
+- AI chat history is kept in memory only.
+
+Advice: use API keys with a spending limit and the narrowest scope the provider offers. Delete a key from the app, and revoke it at the provider, when you stop using it.
+
+## Android
+
+- The app has `allowBackup` turned on (`android/AndroidManifest.xml`). Backup rules exclude logs, telemetry, databases and shared preferences. The settings file may still be included in a system backup; this was not tested on a real device. Treat saved keys as possibly backed up.
+- The app declares these permissions (`cmake/platform/Android.cmake`): internet and network state, precise and approximate location, Bluetooth scan and connect, multicast state, vibrate, wake lock, and storage access (including all-files access on Android 11 and later). The app asks for camera permission when you use a UVC or USB camera (`QCameraPermission` in the source), and Android asks for access to each USB camera device you plug in. Location permission is requested for the device position. Qt libraries may add further permissions (for example microphone for voice input); the APK manifest is the full list.
+
+## Differences from the QGroundControl policy
+
+The upstream [QGroundControl privacy policy](docs/en/qgc-user-guide/reference/privacy_policy.md) says data is not used outside the app and mentions Google Play Services. This app is different: it sends data to the third-party services above, and this build does not include Google Play Services.
+
+## Contact
+
+Open an issue at <https://github.com/mrhim08/DHHGroundControl/issues>. Do not post keys, passwords or private flight data there. See also [CODE_SIGNING.md](CODE_SIGNING.md).

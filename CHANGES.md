@@ -80,7 +80,7 @@ Các thay đổi của DHH so với baseline `dhh-baseline-2026-12-09` (TitanGro
 
 ## 10. Liên hệ trong User-Agent của nguồn ADS-B internet
 
-- Liên hệ gửi trong User-Agent cho adsb.lol (`kContact` trong `src/TitanAdsb/AdsbInternetSource.cc`) đổi từ Titan sang DHH: link repo DHH và email của chủ dự án. Nguồn này mặc định tắt.
+- Liên hệ gửi trong User-Agent (`kContact` trong `src/TitanAdsb/AdsbInternetSource.cc`) đổi từ Titan sang DHH: link repo DHH và email của chủ dự án. Chỉnh ở v2.0.5: User-Agent này gửi cho mọi máy chủ ADS-B internet, kể cả adsb.fi mặc định (`AdsbInternetSource.cc:289`), không chỉ adsb.lol. Nguồn ADS-B internet mặc định tắt.
 - Khi lấy bản Titan, giữ liên hệ DHH ở `kContact`. File này nằm trong "Danh sách móc" của `DHH_AGENTS.md`.
 - Chưa có trong v2.0.2 (phát hành 2026-12-12); vào bản sau.
 
@@ -100,7 +100,7 @@ Các thay đổi của DHH so với baseline `dhh-baseline-2026-12-09` (TitanGro
 
 ## 13. Cập nhật gói Python của bộ công cụ
 
-Chưa thuộc bản phát hành nào (sau v2.0.4).
+Vào v2.0.5 (chưa phát hành).
 
 - Nâng 7 gói trong `tools/uv.lock` đang có cảnh báo bảo mật: certifi 2026.5.20 thành 2026.11.20, brotli 1.2.0 thành 1.2.1, soupsieve 2.10 thành 4.1.4, brotlicffi 1.2.0.1 thành 1.2.1.0, pillow 12.3.0 thành 13.0.0, virtualenv 21.7.13 thành 21.17.4, filelock 3.29.0 thành 4.5.1 (đúng các phiên bản upstream đang khóa). Làm bằng `uv lock --upgrade-package <gói>==<phiên bản>` cho từng gói, không nâng toàn bộ.
 - Bị kéo theo: distlib 0.4.0 thành 0.4.5 và packaging 26.2 thành 26.4 (virtualenv 21.17.4 đòi `distlib>=0.4.3`, `packaging>=26.3`). Bị bỏ vì chỉ dành cho Python dưới 3.11: exceptiongroup, tomli, numpy 2.2.6, rpds-py 0.30.0, và mục pillow 12.3.0 (lock từng có hai mục pillow, 12.3.0 cho Python dưới 3.11 và 13.0.0 cho 3.11 trở lên). aqtinstall giữ nguyên commit đã khóa.
@@ -108,3 +108,15 @@ Chưa thuộc bản phát hành nào (sau v2.0.4).
 - Chưa đổi: `ruff.toml` (`target-version`), `pyrightconfig.json` (`pythonVersion`) vẫn ghi 3.10, và ma trận Python trong `.github/workflows/ci-scripts.yml` vẫn có 3.10 (job đó sẽ không dựng được môi trường từ lock mới); job thứ hai dùng Python 3.10 ở `ci-scripts.yml:185` cũng chưa đổi. Workflow này chỉ chạy tay (`workflow_dispatch`), DHH không dùng. `cmake/modules/PythonVenv.cmake:86-94` vẫn kiểm và báo >=3.10, nên máy có Python 3.10 đến 3.11.4 qua bước kiểm rồi lỗi ở `uv sync`.
 - Ba file `tools/uv.lock`, `tools/pyproject.toml`, `tools/.python-version` nằm trong "Danh sách móc" của `DHH_AGENTS.md` (79 lên 82 file).
 - Đã kiểm (2026-12-15, Windows, Python 3.12.10): `tools/tests` trước và sau khi nâng đều 1213 test, 1181 pass, 15 fail, 17 skip, cùng tên test fail (15 fail có sẵn, không do thay đổi này). `install_python.py` nhóm scripts và qt exit 0. aqt tải và giải nén được một archive Qt nhỏ (LZMA, không phải brotli). brotli kiểm bằng vòng nén/giải nén qua py7zr. Chưa kiểm: brotlicffi (chỉ cài trên PyPy), Python 3.11.x, một lượt build phát hành đầy đủ với lock mới.
+
+## 14. v2.0.5
+
+Chưa phát hành.
+
+- Logo toolbar: hai PNG `resources/td_full_logo_black.png` và `resources/td_full_logo_white.png` cắt từ 1800x400 còn 1305x249. Trong `src/Toolbar/FlyViewToolBar.qml`, `_logoHeight` từ 0.7 thành 0.55 chiều cao toolbar và tỷ lệ từ 4.5 thành 5.24. Chữ cao hơn khoảng 26%; bề ngang logo từ 3.15 thành 2.88 lần chiều cao toolbar. Hai PNG và tỷ lệ trong QML phải đi cùng nhau. Icon trang General (`src/AppSettings/pages/SettingsPages.json`): `cog.svg` thay `QGCLogoWhite.svg`.
+- MockLink (chỉ mã giả lập và test, `src/Comms/MockLink/MockLink.cc`, `MockLink.h`): bộ đếm system id quay vòng trong 128..254. Trước đó, chạy nhiều test trong một tiến trình thì id lên 255 (trùng id của GCS) rồi 0 và crash. Test mới `MockLinkSystemIdTest` (đỏ 7/12 ca trước khi sửa, xanh sau khi sửa) và `SettingsPagesIconTest` (đã chứng minh đỏ khi icon không tồn tại).
+- npm: `package-lock.json` ở gốc (vite 8.4.4 và các gói khác) về 0 cảnh báo. `tools/release/package-lock.json` hết mức critical, còn 2 high và 22 moderate; gốc là các gói đóng sẵn trong gói npm. DHH không dùng `tools/release`. Đã kiểm trên Node 20.19.1: `docs:test` 15/15, `docs:build`, release test 9/9. Chưa kiểm trên Node 24.
+- Thêm `CODE_SIGNING.md` và `PRIVACY.md` (tiếng Anh, gốc repo; README có liên kết). Bộ cài Windows chưa ký số và chưa có kế hoạch ký (chủ dự án quyết 2026-12-16). `PRIVACY.md` dựa trên đọc mã, không phải bắt gói mạng.
+- Sửa mục 10 ở trên (User-Agent có liên hệ gửi cho mọi máy chủ ADS-B internet).
+- 13 file mới vào "Danh sách móc" của `DHH_AGENTS.md` (82 lên 95 file).
+- Đã kiểm: (2026-12-16, Windows, Debug) bộ `-L Unit` trước khi sửa 341/359, sau khi sửa 340/361. 18 test lỗi sẵn vẫn lỗi như cũ. Ba test lỗi thêm ở lượt chạy song song (`TestBaseClassesTest`, `GPSReceiverSettingsTest`, `SurveyComplexItemTest`) đều đạt 3/3 khi chạy riêng, nên xếp là chập chờn. `JsonResourceAuditTest` chạy trực tiếp đạt 3/3 (khoảng 2 phút, quá giới hạn 60 giây của ctest). `GimbalControllerDeltaYawTest` và `GimbalControllerBasicsTest` với `--unittest-stress:10` và `:7` đều thoát 0; trước khi sửa, chạy lặp kiểu này crash 0xC0000005. Chưa kiểm: logo và icon trong cửa sổ app thật, boot test trên máy phát triển.
