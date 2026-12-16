@@ -28,8 +28,8 @@ Item {
     readonly property real _indicatorMargins:  ScreenTools.defaultFontPixelHeight * 0.66
 
     // The Titan Dynamics logo at the right end, in the theme's color, while the toolbar has room for it
-    readonly property real _logoHeight:      ScreenTools.toolbarHeight * 0.7
-    readonly property real _logoWidth:       _logoHeight * 4.5   // The images are 1800 x 400
+    readonly property real _logoHeight:      ScreenTools.toolbarHeight * 0.55
+    readonly property real _logoWidth:       _logoHeight * 5.24   // The images are 1305 x 249
     readonly property real _logoMargin:      ScreenTools.defaultFontPixelWidth * 1.5
     readonly property bool _showLogo:        width >= leftPanelLayout.implicitWidth + _logoWidth + _logoMargin * 2
 

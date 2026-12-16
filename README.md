@@ -115,3 +115,5 @@ Build instructions, Qt and CMake versions, and the flags DHH builds use are in [
 DHHGroundControl builds on the work of [Titan Dynamics](https://github.com/Titan-Dynamics) (TitanGroundControl) and the [QGroundControl](https://github.com/mavlink/qgroundcontrol) project and its contributors.
 
 It is open source under the same license as QGroundControl. See [COPYING.md](.github/COPYING.md) and the `LICENSE-APACHE` and `LICENSE-GPL` files.
+
+Release signing is described in [CODE_SIGNING.md](CODE_SIGNING.md). What the app sends over the network is described in [PRIVACY.md](PRIVACY.md).

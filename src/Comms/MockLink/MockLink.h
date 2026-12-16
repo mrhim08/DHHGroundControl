@@ -32,6 +32,7 @@ class MockLink : public LinkInterface
     Q_OBJECT
     friend class MockLinkFTP;
     friend class StandardModesTest;
+    friend class MockLinkSystemIdTest;
 
 public:
     explicit MockLink(SharedLinkConfigurationPtr &config, QObject *parent = nullptr);
@@ -568,6 +569,7 @@ private:
     double _adsbAngles[_numberOfVehicles]{};        ///< Array for angles of each vehicle
 
     static std::atomic<int> _nextVehicleSystemId;
+    static int _systemIdForCounter(int counter);
 
     static constexpr const char *_failParam = "COM_FLTMODE6";
 
