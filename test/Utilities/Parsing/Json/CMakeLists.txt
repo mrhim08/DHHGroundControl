@@ -11,6 +11,8 @@ target_sources(${CMAKE_PROJECT_NAME}
         JsonParsingTest.h
         JsonResourceAuditTest.cc
         JsonResourceAuditTest.h
+        SettingsPagesIconTest.cc
+        SettingsPagesIconTest.h
 )
 
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -18,3 +20,4 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_
 add_qgc_test(JsonHelperTest LABELS Unit Utilities)
 add_qgc_test(JsonParsingTest LABELS Unit Utilities)
 add_qgc_test(JsonResourceAuditTest LABELS Unit Utilities)
+add_qgc_test(SettingsPagesIconTest LABELS Unit Utilities)
