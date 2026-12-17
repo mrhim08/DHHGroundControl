@@ -9,7 +9,7 @@ This page describes what DHHGroundControl sends over the network and what it sto
 - The project runs no server and has no account system. It does not collect your data.
 - The app has no analytics and no crash-reporting service.
 - Data leaves your device only when the app contacts a service listed below, a server you enter yourself, a URL supplied by your vehicle, or a MAVLink link you set up. Those services have their own privacy policies.
-- Your API keys, NTRIP password and map tokens are saved as plain text in the app's settings file (see "Stored on your device").
+- Your NTRIP password and map tokens are saved as plain text in the app's settings file. From v2.0.6 your AI API keys (Anthropic, Groq) are kept in the operating system's key store on Windows and Android, and stay plain text in the settings file on Linux and macOS (see "Stored on your device").
 
 ## What the app can send, and to whom
 
@@ -37,16 +37,23 @@ Third-party policies: [Anthropic](https://www.anthropic.com/legal/privacy), [Gro
 
 ## Stored on your device
 
-- API keys (Anthropic, Groq), the NTRIP password and map provider tokens are saved as plain text in the app's settings file. Anyone with access to your account or device files can read them.
+- The NTRIP password and map provider tokens are saved as plain text in the app's settings file. Anyone with access to your account or device files can read them.
+- AI API keys (Anthropic, Groq), from v2.0.6. Earlier versions saved them as plain text in the settings file. Where they are kept now depends on the platform:
+  - Windows: in Windows Credential Manager, as generic credentials named `DHHGroundControl/AI/claudeApiKey` and `DHHGroundControl/AI/groqApiKey`, under your Windows user account. The name does not include the build's application name, so a Daily build and a regular build on the same PC share the stored keys, and clearing settings in one removes the keys for the other. Uninstalling the app does not remove them.
+  - Android: encrypted with AES-256-GCM under a key held in the Android Keystore; the encrypted file is in the app's no-backup directory.
+  - Linux and macOS: no key store is used. The key stays plain text in the settings file, and the settings page says so.
+- On the first start after upgrading to v2.0.6, a key found in the settings file is written to the key store, read back and compared, and only then removed from the settings file. If any step fails, the key stays in the settings file and the settings page shows that the move is pending.
+- To remove an AI key, press Remove next to it on the DHH AI settings page. On Windows you can also delete the two credentials above in Windows Credential Manager. "Clear settings" (command line, clear on next boot, or a settings version upgrade) also removes both keys from the key store. Revoke the key at the provider as well (see the advice below).
 - A telemetry log is saved when a connection closes, if the vehicle was armed during it (on by default).
 - Map tiles are cached.
 - AI chat history is kept in memory only.
 
-Advice: use API keys with a spending limit and the narrowest scope the provider offers. Delete a key from the app, and revoke it at the provider, when you stop using it.
+Advice: use API keys with a spending limit and the narrowest scope the provider offers. Remove a key from the app, and revoke it at the provider, when you stop using it.
 
 ## Android
 
 - From v2.0.6 the app has `allowBackup` turned off (`android/AndroidManifest.xml`), so Android no longer backs up the app's data. As a result, app settings are not restored when you set up a new device. Turning backup off does not delete cloud backups that an earlier version may already have made. Those backups can contain the settings file, including API keys you entered in the app. If you used an earlier version on Android, revoke those keys at the provider and create new ones. Earlier versions had `allowBackup` turned on with backup rules that excluded logs, telemetry, databases and shared preferences; whether the settings file was included was not tested on a real device.
+- From v2.0.6 the backup and device-transfer rules (`android/res/xml/data_extraction_rules.xml` and `android/res/xml/backup_rules.xml`) also exclude the whole `file` and `root` domains from cloud backup, device transfer and full backup. No app file, settings file included, is meant to go to another device, so on a new device you enter your keys and settings again. This is based on reading the rules; it has not been tested on a real device. If the Android Keystore key that protects the AI keys is permanently invalidated, the stored AI key can no longer be read and you enter it again.
 - The app declares these permissions (`cmake/platform/Android.cmake`): internet and network state, precise and approximate location, Bluetooth scan and connect, multicast state, vibrate, wake lock, and storage access (including all-files access on Android 11 and later). The app asks for camera permission when you use a UVC or USB camera (`QCameraPermission` in the source), and Android asks for access to each USB camera device you plug in. Location permission is requested for the device position. Qt libraries may add further permissions (for example microphone for voice input); the APK manifest is the full list.
 
 ## Differences from the QGroundControl policy
