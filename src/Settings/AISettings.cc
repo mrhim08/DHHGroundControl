@@ -1,11 +1,15 @@
 #include "AISettings.h"
 
+#include "AISecrets.h"
+#include "SecretBackendFactory.h"
+
 DECLARE_SETTINGGROUP(AI, "AI")
+    , _secrets(std::make_unique<AISecrets>(createDefaultSecretBackend(), nullptr))
 {
 }
 
-DECLARE_SETTINGSFACT(AISettings, claudeApiKey)
-DECLARE_SETTINGSFACT(AISettings, groqApiKey)
+AISettings::~AISettings() = default;
+
 DECLARE_SETTINGSFACT(AISettings, enableTextToSpeech)
 DECLARE_SETTINGSFACT(AISettings, confirmDangerousCommands)
 DECLARE_SETTINGSFACT(AISettings, includeVehicleState)

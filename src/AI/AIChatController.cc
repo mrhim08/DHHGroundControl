@@ -4,6 +4,7 @@
 #include "QmlObjectListModel.h"
 #include "SettingsManager.h"
 #include "AISettings.h"
+#include "AISecrets.h"
 #include "AppSettings.h"
 #include "AISystemPrompt.h"
 #include "AudioOutput.h"
@@ -137,7 +138,7 @@ AIChatController::AIChatController(Vehicle* vehicle, QObject* parent)
 
     // Update voice input availability when Groq API key changes
     auto* aiSettings = SettingsManager::instance()->aiSettings();
-    connect(aiSettings->groqApiKey(), &Fact::rawValueChanged, this, &AIChatController::voiceInputAvailableChanged);
+    connect(aiSettings->secrets(), &AISecrets::groqKeyChanged, this, &AIChatController::voiceInputAvailableChanged);
 
     // Initialize action queue timer for sequential command execution
     _actionQueueTimer = new QTimer(this);
@@ -677,7 +678,7 @@ void AIChatController::clearHistory()
 void AIChatController::_sendToClaudeAPI(const QString& userMessage)
 {
     auto* aiSettings = SettingsManager::instance()->aiSettings();
-    QString apiKey = aiSettings->claudeApiKey()->rawValue().toString();
+    QString apiKey = aiSettings->secrets()->claudeKey();
 
     if (apiKey.isEmpty()) {
         _errorMessage = tr("Claude API key not configured. Please set it in DHH AI settings.");
@@ -721,8 +722,8 @@ void AIChatController::_sendToClaudeAPI(const QString& userMessage)
 
     // Build request body with prompt caching for the static system prompt
     QJsonObject requestBody;
-    requestBody["model"] = "claude-sonnet-4-5-20250929";
-    requestBody["max_tokens"] = 4096;
+    requestBody["model"] = "claude-sonnet-5-5";
+    requestBody["max_tokens"] = 16000;
 
     // Use array format for system prompt to enable prompt caching
     // The static prompt is cached; dynamic vehicle state is appended fresh each request
@@ -1505,7 +1506,7 @@ bool AIChatController::voiceInputAvailable() const
 {
     // Voice input is available if we have an audio input device and Groq API key
     auto* aiSettings = SettingsManager::instance()->aiSettings();
-    QString apiKey = aiSettings->groqApiKey()->rawValue().toString();
+    QString apiKey = aiSettings->secrets()->groqKey();
 
     return !QMediaDevices::audioInputs().isEmpty() && !apiKey.isEmpty();
 }
@@ -1517,7 +1518,7 @@ void AIChatController::startListening()
     }
 
     auto* aiSettings = SettingsManager::instance()->aiSettings();
-    QString apiKey = aiSettings->groqApiKey()->rawValue().toString();
+    QString apiKey = aiSettings->secrets()->groqKey();
     if (apiKey.isEmpty()) {
         qCWarning(AIChatControllerLog) << "Groq API key not configured for voice input";
         return;
@@ -1677,7 +1678,7 @@ void AIChatController::_stopAudioRecording()
 void AIChatController::_sendAudioToWhisper()
 {
     auto* aiSettings = SettingsManager::instance()->aiSettings();
-    QString apiKey = aiSettings->groqApiKey()->rawValue().toString();
+    QString apiKey = aiSettings->secrets()->groqKey();
 
     if (apiKey.isEmpty()) {
         qCWarning(AIChatControllerLog) << "Groq API key not configured";

@@ -77,19 +77,19 @@ Mục này bổ sung cho "Remote, nhánh và sync" ở trên (tag `pre-sync`, ro
 
 ### Danh sách móc
 
-Lấy bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD` (kiểm ngày 2026-12-11, 13 file). Phase 7 thêm 2 móc nên là 15 file; Phase 8 thêm 8 file (5 file Titan bị sửa, 2 file test của Titan và `dhh-release.yml`), nên là 23 file (đếm 2026-12-12). Việc đổi tên "DHH AI" và viết lại README thêm 5 file (`README.md` và 4 file Settings/Pages), nên hiện là 28 file (đếm 2026-12-12 bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD | Measure-Object`, đã commit hết). Con số này tính cả file chưa commit: dùng `git diff --name-only $(git merge-base HEAD titan/master)` (không có `HEAD` ở cuối) và cộng file untracked bằng `git ls-files --others --exclude-standard`. Bộ nhận diện DHH Rev01 (mục 9 của `CHANGES.md`) thêm 32 file (31 file nhận diện và `src/QmlControls/QGCPalette.cc`), và liên hệ ADS-B (mục 10 của `CHANGES.md`) thêm 1 file `src/TitanAdsb/AdsbInternetSource.cc`, và bộ cài làm mới icon (mục 11 của `CHANGES.md`) thêm 1 file `cmake/install/CPack/CreateCPackNSIS.cmake`, nên là 62 file (28 + 32 + 1 + 1) (đếm 2026-12-13 bằng hợp của `git diff --name-only $(git merge-base HEAD titan/master)` và `git ls-files --others --exclude-standard`). v2.0.4 (mục 12 của `CHANGES.md`) thêm 13 file (`QGCApplication.cc`, `QGroundControlQmlGlobal.cc`, `ParameterManager.cc`, `MissionController.cc`, `LandingComplexItem.cc`, `CorridorScanComplexItem.cc`, `StructureScanComplexItem.cc`, `SurveyComplexItem.cc`, `KMLPlanDomDocument.cc`, `LinkInterface.cc`, `QGCVersionCheck.cc`, `MultiVehicleManager.cc`, `Video.SettingsGroup.json`) và 4 file test (`test/Settings/AppSettingsTest.{h,cc}`, `FlyViewSettingsTest.{h,cc}`): 17 file mới, nên là 79 file (đếm 2026-12-13 bằng cách trên; `TitanUpdater.cc` và `FlyView.SettingsGroup.json` đã có trong danh sách). Bản cập nhật gói Python (mục 13 của `CHANGES.md`) thêm 3 file (`tools/uv.lock`, `tools/pyproject.toml`, `tools/.python-version`), nên là 82 file (đếm 2026-12-15 bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD`, đã commit hết, không có file untracked). v2.0.5 (mục 14 của `CHANGES.md`) thêm 13 file (`package-lock.json`, `tools/release/package-lock.json`, `src/Comms/MockLink/MockLink.cc`, `src/Comms/MockLink/MockLink.h`, `src/Toolbar/FlyViewToolBar.qml`, `test/Comms/CMakeLists.txt`, `test/Utilities/Parsing/Json/CMakeLists.txt`, 4 file test mới và `CODE_SIGNING.md`, `PRIVACY.md`; hai PNG logo, `SettingsPages.json` và `README.md` đã có trong danh sách), nên là 95 file (đếm 2026-12-16 bằng hợp của `git diff --name-only $(git merge-base HEAD titan/master)` và `git ls-files --others --exclude-standard`; đã commit và merge qua PR #10). v2.0.6 (mục 15 của `CHANGES.md`) thêm 2 file (`android/AndroidManifest.xml`, `cmake/modules/PythonVenv.cmake`; `src/Toolbar/FlyViewToolBar.qml` đã được tính từ v2.0.5), thành 97 file (cộng tay từ 95, chưa đếm lại bằng lệnh).
+Lấy bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD` (kiểm ngày 2026-12-11, 13 file). Phase 7 thêm 2 móc nên là 15 file; Phase 8 thêm 8 file (5 file Titan bị sửa, 2 file test của Titan và `dhh-release.yml`), nên là 23 file (đếm 2026-12-12). Việc đổi tên "DHH AI" và viết lại README thêm 5 file (`README.md` và 4 file Settings/Pages), nên hiện là 28 file (đếm 2026-12-12 bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD | Measure-Object`, đã commit hết). Con số này tính cả file chưa commit: dùng `git diff --name-only $(git merge-base HEAD titan/master)` (không có `HEAD` ở cuối) và cộng file untracked bằng `git ls-files --others --exclude-standard`. Bộ nhận diện DHH Rev01 (mục 9 của `CHANGES.md`) thêm 32 file (31 file nhận diện và `src/QmlControls/QGCPalette.cc`), và liên hệ ADS-B (mục 10 của `CHANGES.md`) thêm 1 file `src/TitanAdsb/AdsbInternetSource.cc`, và bộ cài làm mới icon (mục 11 của `CHANGES.md`) thêm 1 file `cmake/install/CPack/CreateCPackNSIS.cmake`, nên là 62 file (28 + 32 + 1 + 1) (đếm 2026-12-13 bằng hợp của `git diff --name-only $(git merge-base HEAD titan/master)` và `git ls-files --others --exclude-standard`). v2.0.4 (mục 12 của `CHANGES.md`) thêm 13 file (`QGCApplication.cc`, `QGroundControlQmlGlobal.cc`, `ParameterManager.cc`, `MissionController.cc`, `LandingComplexItem.cc`, `CorridorScanComplexItem.cc`, `StructureScanComplexItem.cc`, `SurveyComplexItem.cc`, `KMLPlanDomDocument.cc`, `LinkInterface.cc`, `QGCVersionCheck.cc`, `MultiVehicleManager.cc`, `Video.SettingsGroup.json`) và 4 file test (`test/Settings/AppSettingsTest.{h,cc}`, `FlyViewSettingsTest.{h,cc}`): 17 file mới, nên là 79 file (đếm 2026-12-13 bằng cách trên; `TitanUpdater.cc` và `FlyView.SettingsGroup.json` đã có trong danh sách). Bản cập nhật gói Python (mục 13 của `CHANGES.md`) thêm 3 file (`tools/uv.lock`, `tools/pyproject.toml`, `tools/.python-version`), nên là 82 file (đếm 2026-12-15 bằng `git diff --name-only $(git merge-base HEAD titan/master) HEAD`, đã commit hết, không có file untracked). v2.0.5 (mục 14 của `CHANGES.md`) thêm 13 file (`package-lock.json`, `tools/release/package-lock.json`, `src/Comms/MockLink/MockLink.cc`, `src/Comms/MockLink/MockLink.h`, `src/Toolbar/FlyViewToolBar.qml`, `test/Comms/CMakeLists.txt`, `test/Utilities/Parsing/Json/CMakeLists.txt`, 4 file test mới và `CODE_SIGNING.md`, `PRIVACY.md`; hai PNG logo, `SettingsPages.json` và `README.md` đã có trong danh sách), nên là 95 file (đếm 2026-12-16 bằng hợp của `git diff --name-only $(git merge-base HEAD titan/master)` và `git ls-files --others --exclude-standard`; đã commit và merge qua PR #10). v2.0.6 (mục 15 của `CHANGES.md`) thêm 2 file (`android/AndroidManifest.xml`, `cmake/modules/PythonVenv.cmake`; `src/Toolbar/FlyViewToolBar.qml` đã được tính từ v2.0.5), thành 97 file (cộng tay từ 95, chưa đếm lại bằng lệnh). v2.0.6 phần hai (key AI vào kho khóa của hệ điều hành, mục 15 của `CHANGES.md`) thêm 32 file: 6 móc trong file của Titan (`src/CMakeLists.txt`, `src/Settings/AISettings.h`, `src/Settings/AISettings.cc`, `android/proguard-rules.pro`, `android/res/xml/data_extraction_rules.xml`, `android/res/xml/backup_rules.xml`), 16 file trong `src/DhhSecrets/`, `android/src/org/mavlink/qgroundcontrol/DhhSecretStore.java` và 9 file trong `test/DhhSecrets/`. Sáu file đã có trong danh sách và được sửa thêm: `src/AI/AIChatController.cc`, `src/FlyView/AIChatWidget.qml`, `src/AppSettings/AISettings.qml`, `src/Settings/AI.SettingsGroup.json`, `src/QGCApplication.cc`, `test/CMakeLists.txt`. Thành 129 file (đếm 2026-12-17 bằng hợp của `git diff --name-only $(git merge-base HEAD titan/master)` và `git ls-files --others --exclude-standard`; phần hai chưa commit, file test còn có thể đổi nên đếm lại trước khi commit).
 
 File của Titan bị sửa:
 
-- `src/AI/AIChatController.cc`, `src/AI/AIChatController.h`: chốt khóa AI chỉ đọc (allowlist, xóa action, `readOnly`).
+- `src/AI/AIChatController.cc`, `src/AI/AIChatController.h`: chốt khóa AI chỉ đọc (allowlist, xóa action, `readOnly`). Từ v2.0.6 phần hai, `.cc` thêm một dòng include (`AISecrets.h`, dòng 7) và năm dòng đọc key hoặc connect qua `aiSettings->secrets()` (thay cho Fact `claudeApiKey`, `groqApiKey`); khóa lệnh không đổi. Khi sync, giữ các dòng này.
 - `src/AI/AIKnowledgeBase.h`: thêm `aiKnowledgeReadOnly()`.
 - `src/AI/AISystemPrompt.h`: thêm `kAIReadOnlyPrompt`.
 - `src/AI/CMakeLists.txt`: khai báo option `DHH_AI_VEHICLE_COMMANDS` (mặc định OFF) và định nghĩa biên dịch.
-- `src/FlyView/AIChatWidget.qml`: ẩn nút Execute và thêm nhãn "AI read-only" khi `readOnly`.
-- `test/CMakeLists.txt`: một dòng `add_subdirectory(AI)`.
+- `src/FlyView/AIChatWidget.qml`: ẩn nút Execute và thêm nhãn "AI read-only" khi `readOnly`. Từ v2.0.6, `_hasApiKey` lấy từ `_aiSettings.secrets.hasClaudeKey` (không còn đọc Fact `claudeApiKey`).
+- `test/CMakeLists.txt`: hai dòng `add_subdirectory(AI)` và `add_subdirectory(DhhSecrets)` (dòng sau từ v2.0.6).
 - `README.md`: viết lại cho DHH (gồm mục "Staying up to date with upstream"); sau merge Titan phải giữ bản DHH, không lấy README của Titan.
 - `.gitattributes`: một dòng `*.ascii text eol=lf`.
-- `src/AppSettings/AISettings.qml`: hai câu hỏi Usage Tips (dòng 133 và 140) đổi sang câu hỏi chỉ đọc; chuỗi mô tả giọng nói (dòng 77) đổi "Titan AI" thành "DHH AI".
+- `src/AppSettings/AISettings.qml`: hai câu hỏi Usage Tips (dòng 228 và 235) đổi sang câu hỏi chỉ đọc; chuỗi mô tả giọng nói (dòng 172) đổi "Titan AI" thành "DHH AI". Từ v2.0.6, hai ô key là ô nhập, nút Save, nút Remove và dòng trạng thái dùng `_aiSettings.secrets` (không còn `LabelledFactTextField` trên Fact). Khi sync, giữ các ô này.
 - Đổi tên hiển thị "Titan AI" thành "DHH AI" (chỉ chuỗi người dùng thấy; khóa INI, tên group, tên class và file `translations/*.ts` giữ nguyên). Sau merge Titan, tìm lại "Titan AI" trong các file này: `src/AppSettings/pages/SettingsPages.json` (tên mục, phải khớp đường dẫn trong `AIChatWidget.qml`), `src/AppSettings/pages/FlyView.SettingsUI.json` (từ khóa tìm kiếm có thêm "dhh ai"), `src/Settings/AI.SettingsGroup.json`, `src/Settings/FlyView.SettingsGroup.json`, `src/FlyView/AIChatWidget.qml`, `src/AI/AIChatController.cc`, `src/AI/AISystemPrompt.h`.
 - `src/TitanUpdater/CMakeLists.txt`: cờ `DHH_UPDATE_REPOSITORY` (mặc định là repo Titan; sai dạng `owner/name` thì configure báo lỗi), truyền thành macro biên dịch.
 - `src/TitanUpdater/TitanUpdater.cc`, `src/TitanUpdater/TitanUpdater.h`: repo lấy từ macro, tên asset theo `QGC_APP_NAME`; allowlist link tải (đúng `https://github.com/<repo>/releases/download/<tag>/<asset>`); digest phải đúng dạng `sha256:` + 64 hex (thiếu digest thì chặn trên Windows, sai dạng thì chặn mọi nền tảng); `Release::assetProblem` và `downloadBlockedReason`.
@@ -112,6 +112,11 @@ File của Titan bị sửa:
   - `src/QmlControls/QGCPalette.cc`: `brandPrimary` đổi `#834514` thành `#F79421` (cả hai theme).
 - `android/AndroidManifest.xml`: thuộc tính `android:allowBackup="false"` (từ v2.0.6, mục 15 của `CHANGES.md`; Titan để `true`). Khi lấy bản Titan, giữ `false`.
 - `cmake/modules/PythonVenv.cmake`: điều kiện kiểm và thông báo phiên bản Python tối thiểu là 3.11.5 (từ v2.0.6, mục 15 của `CHANGES.md`). Khi lấy bản Titan, giữ 3.11.5.
+- `src/Settings/AISettings.h`, `src/Settings/AISettings.cc`, `src/Settings/AI.SettingsGroup.json`: bỏ hai Fact `claudeApiKey` và `groqApiKey`, thêm `Q_PROPERTY(AISecrets* secrets)` (từ v2.0.6, mục 15 của `CHANGES.md`). Khác biệt có chủ ý với quy tắc Fact System: bí mật không đi qua `SettingsFact`, vì `SettingsFact` luôn ghi INI. Khi lấy bản Titan, không đưa hai Fact lại; nếu Titan thêm bí mật khác thì chuyển nó sang `src/DhhSecrets/` theo cách này.
+- `src/CMakeLists.txt`: một dòng `add_subdirectory(DhhSecrets)` (từ v2.0.6).
+- `src/QGCApplication.cc`: include `ClearStoredAISecrets.h` và hai lời gọi `clearStoredAISecrets()` ngay sau `settings.clear()` (nhánh xóa cài đặt theo dòng lệnh hoặc lần khởi động sau, và nhánh nâng phiên bản cài đặt). Mất lời gọi nào thì "xóa cài đặt" để lại key trong kho khóa. Khi sync, giữ cả hai.
+- `android/proguard-rules.pro`: luật giữ R8 cho `DhhSecretStore` (JNI gọi từ `src/DhhSecrets/AndroidKeystoreBackend.cc`). Thiếu luật này thì R8 có thể xóa hoặc đổi tên các hàm đó (chưa kiểm trên bản release).
+- `android/res/xml/data_extraction_rules.xml`, `android/res/xml/backup_rules.xml`: loại trừ cả domain `file` và `root` (`path="."`) khỏi cloud backup, device transfer và full backup, để không file nào của app, kể cả INI cài đặt, sang máy khác. Đi cùng `android:allowBackup="false"` ở trên. Khi lấy bản Titan, giữ các dòng này.
 
 File riêng của DHH:
 
@@ -120,6 +125,7 @@ File riêng của DHH:
 - `test/Comms/MockLinkSystemIdTest.cc`, `test/Comms/MockLinkSystemIdTest.h`, `test/Utilities/Parsing/Json/SettingsPagesIconTest.cc`, `test/Utilities/Parsing/Json/SettingsPagesIconTest.h` (cùng hai `CMakeLists.txt` của hai thư mục đó): test cho system id MockLink quay vòng 128..254 và cho icon trang cài đặt tồn tại.
 - `test/AI/AIChatControllerTest.cc`, `test/AI/AIChatControllerTest.h`, `test/AI/CMakeLists.txt`: test chứng minh khóa AI.
 - `test/AI/AISettingsReadOnlyTipsTest.cmake`: test chạy bằng `add_test` (nhãn Unit), fail ở bản Usage Tips cũ và pass ở bản mới.
+- `src/DhhSecrets/`, `android/src/org/mavlink/qgroundcontrol/DhhSecretStore.java`, `test/DhhSecrets/` (từ v2.0.6, mục 15 của `CHANGES.md`): kho bí mật cho key AI. `SecretBackend` là giao diện; backend theo nền tảng do `createDefaultSecretBackend()` chọn (`SecretBackendFactory.cc`): Windows Credential Manager (credential generic, tên đích `DHHGroundControl/AI/<tên>`), Android Keystore (AES-256-GCM, file mã hóa trong `no_backup/dhh_secrets/`), file cài đặt thường trên nền tảng khác, và backend trong bộ nhớ khi chạy unit test hoặc simple boot test. `AISecrets` (`AISettings.secrets`) là đối tượng cho QML: chỉ lộ key có hay không, loại kho và trạng thái chuyển; giá trị key chỉ C++ đọc được. Mọi bí mật mới của DHH vào module này.
 - `CHANGES.md`: ghi thay đổi DHH so với baseline.
 - `DHH_AGENTS.md`: file này.
 
@@ -183,7 +189,7 @@ Phân loại của Phase 2c, đối chiếu bằng tên test (chưa đối chi�
 
 Mục tiêu: app DHH không đọc hay ghi dữ liệu của Titan, QGC hay dự án khác trên cùng máy (ví dụ prefs và thư mục dữ liệu của các app khác).
 
-Phát hiện Phase 5a: build mặc định định nghĩa `QGC_DAILY_BUILD` (`src/CMakeLists.txt:185` khi `QGC_STABLE_BUILD` OFF, `cmake/CustomOptions.cmake:57`), nên ở chế độ thường `applicationName` là `DHHGroundControl Daily` (`src/QGCApplication.cc:88-95`). Chế độ test (T1, `--unittest`, `--simple-boot-test`) không có hậu tố này. Từ v2.0.4 tên hiển thị tách khỏi tên lưu: `applicationName` vẫn quyết định INI, cache, savePath và thư mục dữ liệu, còn `setApplicationDisplayName(QGC_APP_NAME)` đặt chữ người dùng thấy (`QGroundControl.appName`, thông báo, tiêu đề hộp thoại) nên không có "Daily". Không đổi `applicationName` thành tên hiển thị: cài đặt đã lưu sẽ mất.
+Phát hiện Phase 5a: build mặc định định nghĩa `QGC_DAILY_BUILD` (`src/CMakeLists.txt:186` khi `QGC_STABLE_BUILD` OFF, `cmake/CustomOptions.cmake:57`), nên ở chế độ thường `applicationName` là `DHHGroundControl Daily` (`src/QGCApplication.cc:89-96`). Chế độ test (T1, `--unittest`, `--simple-boot-test`) không có hậu tố này. Từ v2.0.4 tên hiển thị tách khỏi tên lưu: `applicationName` vẫn quyết định INI, cache, savePath và thư mục dữ liệu, còn `setApplicationDisplayName(QGC_APP_NAME)` đặt chữ người dùng thấy (`QGroundControl.appName`, thông báo, tiêu đề hộp thoại) nên không có "Daily". Không đổi `applicationName` thành tên hiển thị: cài đặt đã lưu sẽ mất.
 
 Đường dẫn chế độ thường (đã thấy khi chạy thật, trừ dòng AppData/ParamCache):
 
@@ -204,9 +210,9 @@ Phát hiện Phase 5a: build mặc định định nghĩa `QGC_DAILY_BUILD` (`sr
   - Hộp "Preferences" lần đầu vẫn hiện vì chưa chọn (suy ra từ `MainWindow.qml:31-33`, chưa quan sát).
 - Phase 5 S7 (chế độ thường, MockLink ArduCopter trong bản Debug, 2026-12-11, thao tác bằng computer-use; `run-normal.ps1 -WaitSeconds 540`, app thoát sạch sau 541 s):
   - Cô lập: A1 hash prefs của app khác không đổi; A2 đạt; A3 đạt (các mục đổi ngoài app: mtime `%LOCALAPPDATA%\Temp` và thư mục tạm, cấu hình của các công cụ lập trình khác chạy song song trên máy; mã nguồn không nhắc các đường dẫn này); A4 đạt; A5 đạt (chỉ có link "ArduCopter MockLink", 3 kênh cho một link theo `MockLink.cc:535-547`, không có link AutoConnect). Hạn chế của A5: tên link chỉ lộ trong log khi ngắt hoặc lỗi (`LinkManager.cc:309` và các dòng retry), nên link còn mở lúc thoát không được đếm.
-  - Chức năng: B1 telemetry (GPS 8, pin 55%, heading) đạt; B2 bảng tham số tải đủ, chỉ xem, đạt; B3 khung DHH AI có nhãn "AI read-only" và không có nút Execute, đạt có điều kiện vì chưa có key nên chưa thấy action bị chặn trên UI; B4 đạt bằng đọc mã (`AIChatController.cc:210-223`, `:1026-1039`, `:1142-1145`, `:1496-1502`, `kReadOnly` ở `AIChatController.h:75`, CMakeCache `DHH_AI_VEHICLE_COMMANDS=OFF`); B5 không arm, không ghi tham số, đạt có điều kiện (dựa trên ảnh chụp, không có log).
+  - Chức năng: B1 telemetry (GPS 8, pin 55%, heading) đạt; B2 bảng tham số tải đủ, chỉ xem, đạt; B3 khung DHH AI có nhãn "AI read-only" và không có nút Execute, đạt có điều kiện vì chưa có key nên chưa thấy action bị chặn trên UI; B4 đạt bằng đọc mã (`AIChatController.cc:211-224`, `:1027-1040`, `:1143-1146`, `:1497-1503`, `kReadOnly` ở `AIChatController.h:75`, CMakeCache `DHH_AI_VEHICLE_COMMANDS=OFF`); B5 không arm, không ghi tham số, đạt có điều kiện (dựa trên ảnh chụp, không có log).
   - Cách làm: bật `showAIChatWidget` trong INI Daily. Phải bấm "Stop One MockLink" trước khi đóng app (xe đang nối thì app hỏi xác nhận khi đóng; suy ra từ `src/MainWindow/MainWindow.qml:273-318`, chưa quan sát).
-  - Mạng (soát bằng đọc mã, chưa bắt gói tin): tra firmware ArduPilot qua HTTP khi nối xe, chỉ hiển thị (`APMFirmwarePlugin.cc:1124`); tile Google qua HTTP (`GoogleMapProvider.h:43`); `QGCVersionCheck` không chạy ở bản Daily (`QGCApplication.cc:380-382`), tức app không GET `.version.txt` ở chế độ thường của build này; TitanUpdater chỉ chạy từ Help. INI có `PublicLog=true`; đã kiểm ở Phase 7: tự tải log lên chỉ áp dụng cho PX4, cần có email và phải bật ghi log, ArduPilot không bị.
+  - Mạng (soát bằng đọc mã, chưa bắt gói tin): tra firmware ArduPilot qua HTTP khi nối xe, chỉ hiển thị (`APMFirmwarePlugin.cc:1124`); tile Google qua HTTP (`GoogleMapProvider.h:43`); `QGCVersionCheck` không chạy ở bản Daily (`QGCApplication.cc:383-385`), tức app không GET `.version.txt` ở chế độ thường của build này; TitanUpdater chỉ chạy từ Help. INI có `PublicLog=true`; đã kiểm ở Phase 7: tự tải log lên chỉ áp dụng cho PX4, cần có email và phải bật ghi log, ArduPilot không bị.
   - Chưa kiểm: hành vi chặn action của AI trên giao diện khi có key, nội dung mạng thực tế.
 - Quy tắc cho script: không bao giờ in hay sao lưu INI có key. `write-ini.ps1` dừng với lỗi (mã thoát thực tế là 1 do `Write-Error` và `$ErrorActionPreference = Stop`) nếu INI có `[AI]` hoặc khóa giống key/token/secret. Nhóm `[AI]` luôn bị chặn. INI Daily có khóa `RateKey` (giá trị `notset`) nên phải chạy với `-AllowKeys RateKey`.
 - Đặt TEMP/TMP riêng chỉ đổi thư mục Temp, không đổi AppData hay Documents.
@@ -214,9 +220,9 @@ Phát hiện Phase 5a: build mặc định định nghĩa `QGC_DAILY_BUILD` (`sr
 
 Rủi ro còn lại (chưa xử lý, không sửa mã):
 
-- Bộ gỡ cài NSIS chạy `RMDir /r "$APPDATA\<ORG>"` (`cmake/install/CPack/CreateCPackNSIS.cmake:167`). Từ Phase 8 DHH có installer NSIS (org `DHHGroundControl`, không đụng dữ liệu của app khác): gỡ cài thủ công xóa `%APPDATA%\DHHGroundControl` (INI, kể cả key AI), nên sao lưu INI trước khi gỡ. Nâng cấp qua updater thì giữ dữ liệu.
+- Bộ gỡ cài NSIS chạy `RMDir /r "$APPDATA\<ORG>"` (`cmake/install/CPack/CreateCPackNSIS.cmake:167`). Từ Phase 8 DHH có installer NSIS (org `DHHGroundControl`, không đụng dữ liệu của app khác): gỡ cài thủ công xóa `%APPDATA%\DHHGroundControl` (INI; từ v2.0.6 key AI nằm trong Credential Manager nên không bị xóa, xem "Key và dữ liệu"), nên sao lưu INI trước khi gỡ. Nâng cấp qua updater thì giữ dữ liệu.
 - `_wipeOldCaches` xóa `%LOCALAPPDATA%\cache\QGCMapCache55|100|300` (`src/QtLocationPlugin/QGeoFileTileCacheQGC.cpp:163-173`) đệ quy khi khởi động. Máy này không có các thư mục đó; máy có QGC thật sẽ mất cache bản đồ của QGC.
-- Chế độ thường nhặt hoặc xóa `*.mavlink` mồ côi trong Temp (`src/Comms/MAVLinkProtocol.cc:388-415`). Một số file tên cố định nằm trong Temp, ví dụ `titan_voice_input.wav` (`src/AI/AIChatController.cc:1619-1620`). Dùng TEMP riêng để tránh.
+- Chế độ thường nhặt hoặc xóa `*.mavlink` mồ côi trong Temp (`src/Comms/MAVLinkProtocol.cc:388-415`). Một số file tên cố định nằm trong Temp, ví dụ `titan_voice_input.wav` (`src/AI/AIChatController.cc:1620-1621`). Dùng TEMP riêng để tránh.
 - (Đã xử lý ở Phase 8) TitanUpdater từng trỏ tới repo Titan và có thể tải rồi chạy installer Titan. Bản build DHH (cờ `DHH_UPDATE_REPOSITORY=mrhim08/DHHGroundControl`) trỏ repo DHH, chỉ nhận link và digest đúng dạng. Các máy cài bản cũ (updater còn trỏ Titan) không dùng mục Help/Update và phải cài tay một lần. Rủi ro còn lại ở "Phát hành và cập nhật".
 - Cache shader Qt `%LOCALAPPDATA%\cache\qtshadercache-*` dùng chung cho mọi app Qt.
 
@@ -238,14 +244,14 @@ Còn ở bản Release:
 - Tile Google và các nhà cung cấp khác qua HTTP (`src/QtLocationPlugin/Providers/GoogleMapProvider.h:43`).
 - Kiểm phiên bản ArduPilot qua HTTP, chỉ hiển thị (`src/FirmwarePlugin/APM/APMFirmwarePlugin.cc:1124`).
 - Tham số airframe tải về không được kiểm (`src/AutoPilotPlugins/APM/APMAirframeComponentController.cc:105`, `:137`).
-- Key AI và `ntripPassword` lưu plaintext trong INI (`src/Settings/AISettings.cc:7-8`, `src/Settings/NTRIP.SettingsGroup.json:35`). Người dùng chọn chỉ cảnh báo, không dùng Credential Manager.
-- `includeVehicleState` mặc định bật, gửi vị trí xe sang Anthropic (`src/Settings/AI.SettingsGroup.json:39-44`).
+- `ntripPassword` lưu plaintext trong INI (`src/Settings/NTRIP.SettingsGroup.json:35`). Key AI cũng plaintext trong INI ở baseline (người dùng khi đó chọn chỉ cảnh báo, không dùng Credential Manager); từ v2.0.6 (chưa phát hành) key AI nằm trong Credential Manager trên Windows và Android Keystore trên Android, còn Linux và macOS vẫn plaintext (xem "Key và dữ liệu").
+- `includeVehicleState` mặc định bật, gửi vị trí xe sang Anthropic (`src/Settings/AI.SettingsGroup.json:23-28`).
 
 Đã kiểm, không có vấn đề (bằng đọc mã và CMakeCache, không phải bằng chạy):
 
 - NTRIP `ignoreSslErrors`: chỉ khi người dùng bật, có pin TOFU.
 - Hàm trợ giúp không an toàn trong `QGCNetworkHelper`: không có nơi gọi.
-- Kiểm phiên bản QGC: tắt ở bản Daily (`src/QGCApplication.cc:377-379`).
+- Kiểm phiên bản QGC: tắt ở bản Daily (`src/QGCApplication.cc:383-385`).
 - `PublicLog=true` trong INI (đã kiểm xong): `MAVLinkLogManager` tự tải log lên chỉ áp dụng cho PX4, cần có email và cần bật ghi log. ArduPilot không bị ảnh hưởng.
 - ADSB qua internet: mặc định tắt.
 
@@ -265,7 +271,7 @@ Kết quả: thư mục `deploy-dhh`, file chạy `deploy-dhh\bin\DHHGroundContr
 
 - `cmake --install` ở đây chỉ chạy windeployqt. Không chạy CPack, không chạy NSIS, không tải gì từ mạng.
 - Bản này (Phase 7) không dùng NSIS: chạy thẳng từ `deploy-dhh`. Bộ gỡ cài NSIS chạy `RMDir /r "$APPDATA\<ORG>"` (xem "Rủi ro còn lại"). Từ Phase 8, installer NSIS do workflow `dhh-release.yml` build (xem "Phát hành và cập nhật").
-- Daily so với Stable: giữ Daily (`QGC_STABLE_BUILD` mặc định OFF). Lý do: đường dẫn dữ liệu đã được kiểm và cô lập cho tên `DHHGroundControl Daily` (xem "Dữ liệu cục bộ và cô lập"), và `QGCVersionCheck` không chạy ở Daily (`src/QGCApplication.cc:380-382`). `.version.txt` còn giữ phiên bản của fork upstream và không được bản build DHH dùng: `QGCVersionCheck::start()` chỉ chạy khi không phải bản Daily (`#ifndef QGC_DAILY_BUILD`) mà bản phát hành DHH luôn là Daily. File chỉ có ý nghĩa nếu ai đó build biến thể Stable. Bản Stable đổi tên ứng dụng nên đường dẫn dữ liệu của Phase 5 không còn đúng, và chưa được kiểm.
+- Daily so với Stable: giữ Daily (`QGC_STABLE_BUILD` mặc định OFF). Lý do: đường dẫn dữ liệu đã được kiểm và cô lập cho tên `DHHGroundControl Daily` (xem "Dữ liệu cục bộ và cô lập"), và `QGCVersionCheck` không chạy ở Daily (`src/QGCApplication.cc:383-385`). `.version.txt` còn giữ phiên bản của fork upstream và không được bản build DHH dùng: `QGCVersionCheck::start()` chỉ chạy khi không phải bản Daily (`#ifndef QGC_DAILY_BUILD`) mà bản phát hành DHH luôn là Daily. File chỉ có ý nghĩa nếu ai đó build biến thể Stable. Bản Stable đổi tên ứng dụng nên đường dẫn dữ liệu của Phase 5 không còn đúng, và chưa được kiểm.
 - MockLink chỉ có trong bản Debug. Bản Release không dùng được để thử bằng MockLink.
 - Release cần `DHH_AI_VEHICLE_COMMANDS:BOOL=OFF`. Kiểm trong CMakeCache của `build-dhh-rel` trước khi dùng.
 
@@ -333,19 +339,19 @@ Dựa trên các rủi ro "còn ở bản Release" ở trên. Bản Release chư
 5. Bật 2FA hoặc passkey cho tài khoản GitHub chủ repo và rà danh sách collaborator: ai có quyền ghi (chạy workflow) thì phát hành được bản mà updater sẽ mời cài.
 6. Tắt "Include Vehicle State". Với NTRIP thì bật TLS hoặc dùng đường 4G riêng.
 7. Tải sẵn bản đồ và terrain offline trước khi ra hiện trường.
-8. Key AI lưu plaintext trong INI: không chép INI ra ngoài, không chia sẻ.
+8. Key AI: từ v2.0.6 nằm trong kho khóa trên Windows và Android; trên Linux, macOS và trong INI của bản cũ (trước khi chuyển) vẫn là plaintext, nên không chép INI ra ngoài, không chia sẻ. Gỡ cài trên Windows không xóa key: bấm Remove ở trang DHH AI hoặc xóa trong Windows Credential Manager.
 
 ## Ranh giới AI
 
 ### Hiện trạng ở baseline, trước khi khóa (đã kiểm trong mã; số dòng là của baseline)
 
-- Chat gọi `https://api.anthropic.com/v1/messages` (`src/AI/AIChatController.cc:677`), model cố định `claude-sonnet-4-5-20250929` (`:708`). Không dùng tool use: model trả JSON `{message, actions[], confirmation_needed}` (`src/AI/AISystemPrompt.h:18-36`), parse trong `_processAIResponse` quanh `AIChatController.cc:972-1054`.
+- Chat gọi `https://api.anthropic.com/v1/messages` (`src/AI/AIChatController.cc:677`), model cố định `claude-sonnet-5-5` (`:725`). Model id được ghi cứng trong mã và phải đổi khi Anthropic ngừng hỗ trợ model đó (id cũ `claude-sonnet-4-5-20250929` bị ngừng ngày 2026-11-30 và chat lỗi cho đến khi đổi). Không dùng tool use: model trả JSON `{message, actions[], confirmation_needed}` (`src/AI/AISystemPrompt.h:18-36`), parse trong `_processAIResponse` quanh `AIChatController.cc:972-1054`.
 - Mọi lệnh đi qua `_executeVehicleCommand` (`AIChatController.cc:1099`). Lệnh tới xe: arm, disarm, takeoff, emergency_stop, land, rtl, set_flight_mode, goto, fly_heading, change_altitude, set_speed, orbit, change_heading, pause/pause_mission, start_mission, goto_waypoint, set_parameter, set_servo. Chỉ đọc: get_parameter, wait, async_wait.
 - `set_parameter` ghi Fact bất kỳ (`:1352`). `set_servo` gửi `MAV_CMD_DO_SET_SERVO` với PWM không giới hạn, chỉ kiểm kênh 1-16 (`:1408-1419`).
 - Tự chạy không cần người bấm khi model đặt `confirmation_needed=false` (`:1049-1053`). Chỉ arm, disarm, takeoff, emergency_stop bị ép xác nhận, và chỉ khi `confirmDangerousCommands` bật (`:1033-1044`, `:1442-1448`).
 - `AIChatController` được tạo cho mọi Vehicle (`src/Vehicle/Vehicle.cc:383`). Widget ẩn mặc định qua `showAIChatWidget` (`src/Settings/FlyView.SettingsGroup.json:96-101`, `default: false`). `executeCommand` là `Q_INVOKABLE` (`src/AI/AIChatController.h:74`).
 - Giọng nói: Groq `https://api.groq.com/openai/v1/audio/transcriptions` (`AIChatController.cc:1665`). Văn bản nhận được đi tiếp đường chat, nên lệnh thoại cũng ra lệnh bay được.
-- Key: Fact `claudeApiKey`, `groqApiKey` nhóm `AI` (`src/Settings/AISettings.cc:7-8`, `AI.SettingsGroup.json`), lưu bằng `QSettings::setValue` (`src/FactSystem/SettingsFact.cc:86`) ở định dạng INI (`src/QGCApplication.cc:104`). Tức là plaintext, không mã hóa.
+- Key (ở baseline; từ v2.0.6 không còn như vậy, xem "Key và dữ liệu"): Fact `claudeApiKey`, `groqApiKey` nhóm `AI` (`src/Settings/AISettings.cc:7-8`, `AI.SettingsGroup.json`, số dòng của baseline), lưu bằng `QSettings::setValue` (`src/FactSystem/SettingsFact.cc:86`) ở định dạng INI (`src/QGCApplication.cc:104`, số dòng của baseline). Tức là plaintext, không mã hóa. Hai Fact này đã bị bỏ; key nằm ở `src/DhhSecrets/`.
 - Log: `AI.ChatController` in nguyên body lỗi API ở mức warning (`:866`, `:1693`), và nội dung chat, tham số lệnh ở mức debug (`:257`, `:337`, `:927`, `:1519`).
 
 ### Quy tắc DHH (bắt buộc cho tới khi anh quyết khác)
@@ -368,7 +374,7 @@ Phòng thủ nhiều lớp (allowlist khi OFF: `get_parameter`, `wait`, `async_w
 - L5. Test `AIChatControllerTest` (`test/AI/AIChatControllerTest.{h,cc}`, do `test-engineer` viết) chứng minh không có lệnh MAVLink nào tới MockLink khi OFF.
 - Kèm theo: `wait` và `async_wait` kẹp `duration_s` trong 0-600 giây.
 
-Việc còn lại: chưa có khóa ở `Vehicle.cc`, lưu key và log (xem mục "Key và dữ liệu"); giọng nói Groq vẫn gửi văn bản vào đường chat (đã bị khóa lệnh như mọi tin nhắn khác).
+Việc còn lại: chưa có khóa ở `Vehicle.cc` và log; key đã chuyển sang kho khóa từ v2.0.6, chưa phát hành (xem mục "Key và dữ liệu"); giọng nói Groq vẫn gửi văn bản vào đường chat (đã bị khóa lệnh như mọi tin nhắn khác).
 
 ### Audit khi sync upstream/Titan (bắt buộc cho mọi merge chạm `src/AI/`)
 
@@ -379,12 +385,18 @@ Sau mỗi merge, kiểm lại các điểm sau còn nguyên và khóa vẫn ch�
 - `_processAIResponse`: vẫn xóa action ngay sau parse; nhánh auto-run không chạy.
 - Prompt chỉ đọc: `kAIReadOnlyPrompt`, `aiKnowledgeReadOnly()` còn được dùng ở chỗ ghép prompt; kiểm không có schema hay hướng dẫn lệnh mới lọt vào knowledge base.
 - `src/FlyView/AIChatWidget.qml`: nút Execute vẫn ẩn khi `readOnly`.
+- Key AI: `AIChatController.cc` vẫn đọc key qua `aiSettings->secrets()`, không có Fact `claudeApiKey` hay `groqApiKey` quay lại, và hai lời gọi `clearStoredAISecrets()` còn trong `src/QGCApplication.cc`.
 - `test/AI/`: `AIChatControllerTest` còn được đăng ký trong `test/CMakeLists.txt` và PASS khi build OFF.
 - Nếu Titan thêm đường mới tới xe (action, tool use, `Vehicle` API gọi từ AI) thì phải đưa vào kiểm và báo.
 
 Key và dữ liệu:
 
-- Chuyển key sang kho bí mật của hệ điều hành (Windows Credential Manager, Keychain, Android Keystore), hoặc ít nhất không ghi INI.
+- Key Claude và Groq đã chuyển sang kho bí mật của hệ điều hành từ v2.0.6 (chưa phát hành; mục 15 của `CHANGES.md`): Windows Credential Manager, Android Keystore. Chưa làm: macOS Keychain; Linux và macOS vẫn ghi key plaintext vào INI (trang cài đặt nói rõ). Hành vi trên thiết bị Android và backend Windows lúc chạy với key thật chưa kiểm.
+- Khác biệt có chủ ý với quy tắc Fact System: bí mật không đi qua `SettingsFact`, vì `SettingsFact` luôn ghi INI. Đừng thêm lại Fact cho key.
+- Chuyển key lần đầu sau nâng cấp: giá trị trong INI được ghi vào kho khóa, đọc lại, so sánh, rồi xóa khỏi INI; bước nào lỗi thì key ở lại INI và trang cài đặt báo chưa chuyển xong.
+- "Clear settings" (dòng lệnh, xóa ở lần khởi động sau, nâng phiên bản cài đặt) xóa cả hai key trong kho khóa qua `clearStoredAISecrets()` (`src/QGCApplication.cc`). Gỡ cài trên Windows không xóa credential: người dùng bấm Remove ở trang DHH AI, hoặc xóa trong Windows Credential Manager.
+- Windows: tên credential không có tên ứng dụng của bản build, nên bản Daily và bản thường trên cùng máy dùng chung key, và xóa cài đặt ở bản này xóa key của bản kia. Khi thử bản Daily trên máy có bản thường cài sẵn, đừng bấm Remove hay xóa cài đặt nếu muốn giữ key.
+- Android: key nằm trong `no_backup`, mã hóa bằng khóa Keystore; khóa bị vô hiệu vĩnh viễn thì key không đọc được và người dùng nhập lại. Cloud backup, device transfer và full backup loại trừ cả domain `file` và `root`.
 - Không log body phản hồi và nội dung chat ở mức mặc định.
 - Ghi rõ trong UI rằng trạng thái xe và vị trí được gửi tới Anthropic.
 

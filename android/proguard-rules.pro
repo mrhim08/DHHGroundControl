@@ -27,6 +27,10 @@
 -keep class org.mavlink.qgroundcontrol.QGCSDLManager { *; }
 # Titan: called from C++ (src/TitanUsbCamera)
 -keep class org.mavlink.qgroundcontrol.TitanUsbCameraManager { *; }
+# Dhh: called from C++ (src/DhhSecrets/AndroidKeystoreBackend.cc)
+-keep class org.mavlink.qgroundcontrol.DhhSecretStore {
+    public static <methods>;
+}
 
 # SDL - native method stubs required for JNI registration
 -keep class org.libsdl.app.** { *; }

@@ -19,6 +19,7 @@
 #include "AppSettings.h"
 #include "AudioOutput.h"
 #include "AdsbIconProvider.h"
+#include "ClearStoredAISecrets.h"
 #include "ColoredSvgImageProvider.h"
 #include "FollowMe.h"
 #include "GPSManager.h"
@@ -124,6 +125,7 @@ QGCApplication::QGCApplication(int& argc, char* argv[], const QGCCommandLinePars
     if (fClearSettingsOptions) {
         // User requested settings to be cleared on command line
         settings.clear();
+        clearStoredAISecrets();
 
         // Clear parameter cache
         QDir paramDir(ParameterManager::parameterCacheDir());
@@ -135,6 +137,7 @@ QGCApplication::QGCApplication(int& argc, char* argv[], const QGCCommandLinePars
         if (settings.contains(_settingsVersionKey)) {
             if (settings.value(_settingsVersionKey).toInt() != QGC_SETTINGS_VERSION) {
                 settings.clear();
+                clearStoredAISecrets();
                 _settingsUpgraded = true;
             }
         }

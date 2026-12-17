@@ -74,6 +74,7 @@ add_subdirectory(VideoManager)
 add_subdirectory(Viewer3D)
 
 # Titan Ground Control fork modules
+add_subdirectory(DhhSecrets)
 add_subdirectory(TitanAdsb)
 add_subdirectory(TitanHud)
 add_subdirectory(TitanLinkStats)

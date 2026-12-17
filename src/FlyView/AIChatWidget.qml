@@ -26,8 +26,7 @@ Rectangle {
     property var _aiSettings: QGroundControl.settingsManager.aiSettings
     property bool _showWidget: _flyViewSettings.showAIChatWidget.rawValue
     property var _chatController: _activeVehicle ? _activeVehicle.aiChatController : null
-    property string _apiKey: _aiSettings && _aiSettings.claudeApiKey ? _aiSettings.claudeApiKey.rawValue.toString() : ""
-    property bool _hasApiKey: _apiKey.length > 0
+    property bool _hasApiKey: _aiSettings && _aiSettings.secrets ? _aiSettings.secrets.hasClaudeKey : false
 
     QGCPalette { id: qgcPal; colorGroupEnabled: enabled }
 

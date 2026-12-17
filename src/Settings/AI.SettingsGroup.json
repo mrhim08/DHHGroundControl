@@ -4,22 +4,6 @@
     "QGC.MetaData.Facts":
 [
 {
-    "name":         "claudeApiKey",
-    "shortDesc":    "Claude API Key for AI command processing",
-    "longDesc":     "Your Anthropic Claude API key. Get one at console.anthropic.com",
-    "type":         "string",
-    "default":      "",
-    "label":        "Claude API Key"
-},
-{
-    "name":         "groqApiKey",
-    "shortDesc":    "Groq API Key for voice input (Whisper)",
-    "longDesc":     "Your Groq API key for Whisper speech-to-text. Get one free at console.groq.com",
-    "type":         "string",
-    "default":      "",
-    "label":        "Groq API Key"
-},
-{
     "name":         "enableTextToSpeech",
     "shortDesc":    "Enable Text-to-Speech response",
     "longDesc":     "When enabled, DHH AI will speak responses aloud using text-to-speech",

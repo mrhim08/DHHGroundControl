@@ -11,8 +11,7 @@ SettingsPage {
 
     property var _settingsManager:          QGroundControl.settingsManager
     property var _aiSettings:               _settingsManager.aiSettings
-    property Fact _claudeApiKey:            _aiSettings.claudeApiKey
-    property Fact _groqApiKey:              _aiSettings.groqApiKey
+    property var _secrets:                  _aiSettings.secrets
     property Fact _enableTextToSpeech:      _aiSettings.enableTextToSpeech
     property Fact _confirmDangerousCommands: _aiSettings.confirmDangerousCommands
     property Fact _includeVehicleState:     _aiSettings.includeVehicleState
@@ -23,16 +22,64 @@ SettingsPage {
         heading: qsTr("Claude API Configuration")
         visible: sectionFilter === -1 || sectionFilter === 0
 
-        LabelledFactTextField {
+        RowLayout {
             Layout.fillWidth:   true
-            label:              qsTr("API Key")
-            fact:               _claudeApiKey
-            visible:            _claudeApiKey.visible
-            textField.echoMode: TextInput.Password
-            textField.placeholderText: qsTr("Enter your Claude API key")
-            textFieldPreferredWidth: ScreenTools.defaultFontPixelWidth * 40
+            spacing:            ScreenTools.defaultFontPixelWidth
+
+            QGCLabel { text: qsTr("API Key") }
+
+            QGCTextField {
+                id:                     claudeKeyField
+                Layout.fillWidth:       true
+                Layout.preferredWidth:  ScreenTools.defaultFontPixelWidth * 40
+                echoMode:               TextInput.Password
+                placeholderText:        _secrets.hasClaudeKey ? qsTr("A key is saved. Type a new one to replace it") : qsTr("Enter your Claude API key")
+            }
+
+            QGCButton {
+                text:       qsTr("Save")
+                enabled:    claudeKeyField.text.trim().length > 0
+                onClicked: {
+                    claudeKeyError.visible = !_secrets.setClaudeKey(claudeKeyField.text)
+                    if (!claudeKeyError.visible) {
+                        claudeKeyField.text = ""
+                    }
+                }
+            }
+
+            QGCButton {
+                text:       qsTr("Remove")
+                enabled:    _secrets.hasClaudeKey
+                onClicked:  claudeKeyError.visible = !_secrets.clearClaudeKey()
+            }
         }
 
+        QGCLabel {
+            Layout.fillWidth:   true
+            text:               _secrets.hasClaudeKey ? qsTr("A key is saved.") : qsTr("No key is saved.")
+            font.pointSize:     ScreenTools.smallFontPointSize
+            color:              qgcPal.text
+        }
+
+        QGCLabel {
+            id:                 claudeKeyError
+            Layout.fillWidth:   true
+            visible:            false
+            text:               qsTr("The key could not be saved or removed.")
+            wrapMode:           Text.WordWrap
+            font.pointSize:     ScreenTools.smallFontPointSize
+            color:              qgcPal.colorRed
+        }
+
+        QGCLabel {
+            Layout.fillWidth:   true
+            visible:            _secrets.storedInSettingsFile || _secrets.migrationPending
+            text:               _secrets.storedInSettingsFile ? qsTr("Stored in the settings file (this platform has no key store here)")
+                                                              : qsTr("The key is still in the settings file: the secure store could not be used")
+            wrapMode:           Text.WordWrap
+            font.pointSize:     ScreenTools.smallFontPointSize
+            color:              qgcPal.text
+        }
         QGCLabel {
             Layout.fillWidth:   true
             text:               qsTr("Get your API key from console.anthropic.com")
@@ -47,16 +94,64 @@ SettingsPage {
         heading: qsTr("Voice Input (Whisper)")
         visible: sectionFilter === -1 || sectionFilter === 1
 
-        LabelledFactTextField {
+        RowLayout {
             Layout.fillWidth:   true
-            label:              qsTr("Groq API Key")
-            fact:               _groqApiKey
-            visible:            _groqApiKey.visible
-            textField.echoMode: TextInput.Password
-            textField.placeholderText: qsTr("Enter your Groq API key for voice input")
-            textFieldPreferredWidth: ScreenTools.defaultFontPixelWidth * 40
+            spacing:            ScreenTools.defaultFontPixelWidth
+
+            QGCLabel { text: qsTr("Groq API Key") }
+
+            QGCTextField {
+                id:                     groqKeyField
+                Layout.fillWidth:       true
+                Layout.preferredWidth:  ScreenTools.defaultFontPixelWidth * 40
+                echoMode:               TextInput.Password
+                placeholderText:        _secrets.hasGroqKey ? qsTr("A key is saved. Type a new one to replace it") : qsTr("Enter your Groq API key for voice input")
+            }
+
+            QGCButton {
+                text:       qsTr("Save")
+                enabled:    groqKeyField.text.trim().length > 0
+                onClicked: {
+                    groqKeyError.visible = !_secrets.setGroqKey(groqKeyField.text)
+                    if (!groqKeyError.visible) {
+                        groqKeyField.text = ""
+                    }
+                }
+            }
+
+            QGCButton {
+                text:       qsTr("Remove")
+                enabled:    _secrets.hasGroqKey
+                onClicked:  groqKeyError.visible = !_secrets.clearGroqKey()
+            }
         }
 
+        QGCLabel {
+            Layout.fillWidth:   true
+            text:               _secrets.hasGroqKey ? qsTr("A key is saved.") : qsTr("No key is saved.")
+            font.pointSize:     ScreenTools.smallFontPointSize
+            color:              qgcPal.text
+        }
+
+        QGCLabel {
+            id:                 groqKeyError
+            Layout.fillWidth:   true
+            visible:            false
+            text:               qsTr("The key could not be saved or removed.")
+            wrapMode:           Text.WordWrap
+            font.pointSize:     ScreenTools.smallFontPointSize
+            color:              qgcPal.colorRed
+        }
+
+        QGCLabel {
+            Layout.fillWidth:   true
+            visible:            _secrets.storedInSettingsFile || _secrets.migrationPending
+            text:               _secrets.storedInSettingsFile ? qsTr("Stored in the settings file (this platform has no key store here)")
+                                                              : qsTr("The key is still in the settings file: the secure store could not be used")
+            wrapMode:           Text.WordWrap
+            font.pointSize:     ScreenTools.smallFontPointSize
+            color:              qgcPal.text
+        }
         QGCLabel {
             Layout.fillWidth:   true
             text:               qsTr("Get your free API key from console.groq.com. Required for voice commands.")
