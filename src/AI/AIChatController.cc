@@ -722,8 +722,8 @@ void AIChatController::_sendToClaudeAPI(const QString& userMessage)
 
     // Build request body with prompt caching for the static system prompt
     QJsonObject requestBody;
-    requestBody["model"] = "claude-sonnet-4-5-20250929";
-    requestBody["max_tokens"] = 4096;
+    requestBody["model"] = "claude-sonnet-5-5";
+    requestBody["max_tokens"] = 16000;
 
     // Use array format for system prompt to enable prompt caching
     // The static prompt is cached; dynamic vehicle state is appended fresh each request
