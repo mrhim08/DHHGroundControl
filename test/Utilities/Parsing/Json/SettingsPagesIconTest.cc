@@ -35,30 +35,28 @@ void SettingsPagesIconTest::_everyQrcIconExists_test()
     // SettingsPages.json is not a compiled resource (the Python QML generator reads it at configure time),
     // so read it from the source tree; only the icons it points at must exist in resources.
     // QT_TESTCASE_SOURCEDIR is the repository root, defined for the whole test target by Qt's CMake test support.
-    const QStringList settingsPagesFiles{
-        QStringLiteral(QT_TESTCASE_SOURCEDIR) + QStringLiteral("/src/AppSettings/pages/SettingsPages.json")};
-    QVERIFY2(QFile::exists(settingsPagesFiles.first()), qPrintable(settingsPagesFiles.first()));
+    const QString jsonPath =
+        QStringLiteral(QT_TESTCASE_SOURCEDIR) + QStringLiteral("/src/AppSettings/pages/SettingsPages.json");
+    QVERIFY2(QFile::exists(jsonPath), qPrintable(jsonPath));
 
     QStringList missing;
     int iconsChecked = 0;
-    for (const QString& jsonPath : std::as_const(settingsPagesFiles)) {
-        QFile file(jsonPath);
-        QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(jsonPath));
-        const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
-        QVERIFY2(!doc.isNull(), qPrintable(jsonPath));
+    QFile file(jsonPath);
+    QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(jsonPath));
+    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
+    QVERIFY2(!doc.isNull(), qPrintable(jsonPath));
 
-        QStringList icons;
-        collectIcons(doc.object(), icons);
-        for (const QString& icon : std::as_const(icons)) {
-            if (!icon.startsWith(QLatin1String("qrc:/"))) {
-                continue;
-            }
-            ++iconsChecked;
-            // "qrc:/a/b.svg" -> ":/a/b.svg"
-            const QString resourcePath = icon.mid(3);
-            if (!QFile::exists(resourcePath)) {
-                missing.append(QStringLiteral("%1 -> %2").arg(jsonPath, icon));
-            }
+    QStringList icons;
+    collectIcons(doc.object(), icons);
+    for (const QString& icon : std::as_const(icons)) {
+        if (!icon.startsWith(QLatin1String("qrc:/"))) {
+            continue;
+        }
+        ++iconsChecked;
+        // "qrc:/a/b.svg" -> ":/a/b.svg"
+        const QString resourcePath = icon.mid(3);
+        if (!QFile::exists(resourcePath)) {
+            missing.append(QStringLiteral("%1 -> %2").arg(jsonPath, icon));
         }
     }
 
