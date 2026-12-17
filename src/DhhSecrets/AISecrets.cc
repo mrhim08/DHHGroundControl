@@ -48,8 +48,11 @@ void AISecrets::_load(QLatin1StringView name, QString& cache, bool& pending)
     }
 
     QString value;
-    if (_backend->read(nameString, value) == SecretResult::Ok) {
+    const SecretResult result = _backend->read(nameString, value);
+    if (result == SecretResult::Ok) {
         cache = value;
+    } else if (result != SecretResult::NotFound) {
+        qCDebug(AISecretsLog) << "Could not read" << name << "from the secret store, treating it as absent";
     }
 }
 
@@ -69,16 +72,32 @@ bool AISecrets::_set(QLatin1StringView name, const QString& key, QString& cache,
         return _clear(name, cache, pending);
     }
 
-    if (!_backend || _backend->write(QString(name), trimmedKey) != SecretResult::Ok) {
+    if (!_backend) {
+        return false;
+    }
+
+    // The plain-text copy goes first: if it cannot be removed, nothing is written and the old state stays, so the
+    // next start cannot migrate a stale key over the new one.
+    const QString staleCopy = pending ? _settings->value(settingsKey(name)).toString() : QString();
+    if (pending && !_removeSettingsCopy(name)) {
+        qCDebug(AISecretsLog) << "Could not remove the settings file copy of" << name;
+        return false;
+    }
+
+    if (_backend->write(QString(name), trimmedKey) != SecretResult::Ok) {
         qCDebug(AISecretsLog) << "Could not store" << name;
+        if (pending) {
+            _settings->setValue(settingsKey(name), staleCopy);
+            _settings->sync();
+            if (_settings->status() != QSettings::NoError) {
+                qCDebug(AISecretsLog) << "Could not restore the settings file copy of" << name;
+            }
+        }
         return false;
     }
 
     cache = trimmedKey;
-    if (pending) {
-        _removeSettingsCopy(name);
-        pending = false;
-    }
+    pending = false;
     _emitKeyChanged(name);
     _updateMigrationPending();
     return true;
@@ -90,13 +109,18 @@ bool AISecrets::_clear(QLatin1StringView name, QString& cache, bool& pending)
         return false;
     }
 
-    if (_backend->remove(QString(name)) == SecretResult::Error) {
+    const SecretResult removed = _backend->remove(QString(name));
+    if (removed != SecretResult::Ok && removed != SecretResult::NotFound) {
         qCDebug(AISecretsLog) << "Could not remove" << name;
         return false;
     }
 
+    if (!_removeSettingsCopy(name)) {
+        qCDebug(AISecretsLog) << "Could not remove the settings file copy of" << name;
+        return false;
+    }
+
     const bool hadKey = !cache.isEmpty();
-    _removeSettingsCopy(name);
     cache.clear();
     pending = false;
     if (hadKey) {
@@ -106,17 +130,28 @@ bool AISecrets::_clear(QLatin1StringView name, QString& cache, bool& pending)
     return true;
 }
 
-void AISecrets::_removeSettingsCopy(QLatin1StringView name)
+bool AISecrets::_removeSettingsCopy(QLatin1StringView name)
 {
     if (_backend && _backend->storesInSettingsFile()) {
-        return;
+        return true;
     }
 
     const QString key = settingsKey(name);
-    if (_settings->contains(key)) {
-        _settings->remove(key);
-        _settings->sync();
+    if (!_settings->contains(key)) {
+        return true;
     }
+
+    const QString oldValue = _settings->value(key).toString();
+    _settings->remove(key);
+    _settings->sync();
+    // Ask the file itself: the in-memory QSettings no longer has the key even when the write failed
+    const QSettings onDisk(_settings->fileName(), _settings->format());
+    if (_settings->status() == QSettings::NoError && !onDisk.contains(key)) {
+        return true;
+    }
+
+    _settings->setValue(key, oldValue);
+    return false;
 }
 
 void AISecrets::_emitKeyChanged(QLatin1StringView name)

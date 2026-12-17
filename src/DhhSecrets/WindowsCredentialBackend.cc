@@ -1,9 +1,11 @@
 #include "WindowsCredentialBackend.h"
 
-#include <QtCore/QByteArray>
-
+// clang-format off
 #include <windows.h>
 #include <wincred.h>
+// clang-format on
+
+#include <QtCore/QByteArray>
 
 #include "QGCLoggingCategory.h"
 
@@ -49,6 +51,7 @@ SecretResult WindowsCredentialBackend::read(const QString& name, QString& value)
 
     QByteArray bytes(reinterpret_cast<const char*>(credential->CredentialBlob),
                      static_cast<qsizetype>(credential->CredentialBlobSize));
+    SecureZeroMemory(credential->CredentialBlob, credential->CredentialBlobSize);
     CredFree(credential);
     value = QString::fromUtf8(bytes);
     wipe(bytes);

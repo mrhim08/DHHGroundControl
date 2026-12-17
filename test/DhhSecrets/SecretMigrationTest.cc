@@ -13,11 +13,22 @@ const QString kName = QStringLiteral("claudeApiKey");
 const QString kKey = QStringLiteral("AI/claudeApiKey");
 const QString kValue = QStringLiteral("test-key-123");
 
-/// True when a fresh QSettings on \a path (so, what is on disk) holds \a key
+/// True when the INI text on disk has a line for the last component of \a key. Reads the file itself: a second
+/// QSettings on the same path shares the first one's unsynced in-memory state, so it cannot show what is on disk.
 bool onDiskContains(const QString& path, const QString& key)
 {
-    QSettings reopened(path, QSettings::IniFormat);
-    return reopened.contains(key);
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+    const QString prefix = key.section(QLatin1Char('/'), -1) + QLatin1Char('=');
+    const QStringList lines = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'));
+    for (const QString& line : lines) {
+        if (line.trimmed().startsWith(prefix)) {
+            return true;
+        }
+    }
+    return false;
 }
 }  // namespace
 
@@ -33,6 +44,8 @@ void SecretMigrationTest::init()
 void SecretMigrationTest::cleanup()
 {
     _settings.reset();
+    // Put the file back so the temp directory can be deleted
+    QFile::setPermissions(_iniPath, QFileDevice::ReadUser | QFileDevice::WriteUser);
     UnitTest::cleanup();
 }
 
@@ -182,7 +195,9 @@ void SecretMigrationTest::_unusualValuesRoundTripExactly_data()
 
     QTest::newRow("spaces inside") << QStringLiteral("test key with spaces");
     QTest::newRow("equals signs") << QStringLiteral("test=key==value=");
-    QTest::newRow("unicode") << QString::fromUtf8("test-kh\xC3\xB3""a-\xE2\x82\xAC-\xE6\xBC\xA2\xE5\xAD\x97");
+    QTest::newRow("unicode") << QString::fromUtf8(
+        "test-kh\xC3\xB3"
+        "a-\xE2\x82\xAC-\xE6\xBC\xA2\xE5\xAD\x97");
     QTest::newRow("200+ chars") << (QStringLiteral("test-") + QString(230, QLatin1Char('x')));
     QTest::newRow("semicolon and quotes") << QStringLiteral("test;\"key\",'a'#b");
 }
@@ -199,6 +214,33 @@ void SecretMigrationTest::_unusualValuesRoundTripExactly()
     QCOMPARE(migrateSecretFromSettings(*_settings, kGroup, kName, backend), MigrationState::Done);
 
     QCOMPARE(backend.values.value(kName), value);
+}
+
+void SecretMigrationTest::_readOnlyIniMakesSettingsRemovalFail()
+{
+    // Precondition of the next test: a read-only INI really makes QSettings removal fail on this platform
+    _settings->setValue(kKey, kValue);
+    _settings->sync();
+    QVERIFY(QFile::setPermissions(_iniPath, QFileDevice::ReadUser));
+
+    _settings->remove(kKey);
+    _settings->sync();
+
+    QVERIFY(_settings->status() != QSettings::NoError);
+    QVERIFY(onDiskContains(_iniPath, kKey));
+}
+
+void SecretMigrationTest::_failedSettingsRemovalAfterVerifiedCopyIsPendingWithoutLoss()
+{
+    _settings->setValue(kKey, kValue);
+    _settings->sync();
+    QVERIFY(QFile::setPermissions(_iniPath, QFileDevice::ReadUser));
+    FakeSecretBackend backend;
+
+    QCOMPARE(migrateSecretFromSettings(*_settings, kGroup, kName, backend), MigrationState::Pending);
+
+    // No loss: the value is still on disk in the INI or held by the backend
+    QVERIFY(onDiskContains(_iniPath, kKey) || backend.values.value(kName) == kValue);
 }
 
 UT_REGISTER_TEST(SecretMigrationTest, TestLabel::Unit)

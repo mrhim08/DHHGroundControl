@@ -1,9 +1,9 @@
 #pragma once
 
+#include <memory>
+
 #include <QtCore/QString>
 #include <QtCore/QTemporaryDir>
-
-#include <memory>
 
 #include "UnitTest.h"
 

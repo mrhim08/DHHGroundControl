@@ -1,10 +1,10 @@
 #pragma once
 
+#include <memory>
+
 #include <QtCore/QObject>
 #include <QtCore/QString>
 #include <QtQmlIntegration/QtQmlIntegration>
-
-#include <memory>
 
 #include "SecretBackend.h"
 
@@ -56,7 +56,7 @@ private:
     void _load(QLatin1StringView name, QString& cache, bool& pending);
     bool _set(QLatin1StringView name, const QString& key, QString& cache, bool& pending);
     bool _clear(QLatin1StringView name, QString& cache, bool& pending);
-    void _removeSettingsCopy(QLatin1StringView name);
+    bool _removeSettingsCopy(QLatin1StringView name);
     void _emitKeyChanged(QLatin1StringView name);
     void _updateMigrationPending();
 

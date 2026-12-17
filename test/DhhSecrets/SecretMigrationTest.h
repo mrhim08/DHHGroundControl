@@ -1,9 +1,9 @@
 #pragma once
 
+#include <memory>
+
 #include <QtCore/QString>
 #include <QtCore/QTemporaryDir>
-
-#include <memory>
 
 #include "UnitTest.h"
 
@@ -29,6 +29,8 @@ private slots:
     void _otherKeysInGroupAreUntouched();
     void _unusualValuesRoundTripExactly_data();
     void _unusualValuesRoundTripExactly();
+    void _readOnlyIniMakesSettingsRemovalFail();
+    void _failedSettingsRemovalAfterVerifiedCopyIsPendingWithoutLoss();
 
 private:
     QString _iniValue(const QString& name) const;  ///< read through a fresh QSettings on the same file

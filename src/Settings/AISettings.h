@@ -1,12 +1,14 @@
 #pragma once
 
+#include <memory>
+
 #include <QtQmlIntegration/QtQmlIntegration>
 
 #include "SettingsGroup.h"
 
-#include <memory>
-
 class AISecrets;
+
+Q_MOC_INCLUDE("AISecrets.h")
 
 class AISettings : public SettingsGroup
 {

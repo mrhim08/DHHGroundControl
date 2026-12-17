@@ -1,9 +1,9 @@
 #pragma once
 
+#include <memory>
+
 #include <QtCore/QString>
 #include <QtCore/QTemporaryDir>
-
-#include <memory>
 
 #include "UnitTest.h"
 
@@ -37,6 +37,18 @@ private slots:
 
     void _storeKindAndStoredInSettingsFileReflectTheBackend();
     void _qmlCannotReadAKey();
+
+    void _keySavedWhilePendingIsTheKeyTheNextStartUses();
+    void _setKeyWhilePendingRestoresIniCopyWhenBackendWriteFails();
+    void _clearKeyWhilePendingWhenIniCannotBeChangedReturnsFalseAndChangesNothing_data();
+    void _clearKeyWhilePendingWhenIniCannotBeChangedReturnsFalseAndChangesNothing();
+    void _clearKeyWhenBackendRemoveFailsReturnsFalseAndKeepsKey_data();
+    void _clearKeyWhenBackendRemoveFailsReturnsFalseAndKeepsKey();
+    void _setKeyWhilePendingWithWorkingBackendRemovesIniCopyAndEndsPending();
+    void _clearKeyWhilePendingRemovesIniCopyToo();
+    void _oneKeyMigratesWhileTheOtherStaysPendingInTheIni();
+    void _clearKeyWhenNothingIsStoredSucceedsWithoutSignal();
+    void _secondAISecretsOnSameBackendDoesNotMigrateAgain();
 
     void _plainBackendKeepsKeysInTheIni();
     void _defaultBackendUnderUnitTestsIsMemory();

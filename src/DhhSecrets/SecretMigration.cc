@@ -21,7 +21,7 @@ MigrationState migrateSecretFromSettings(QSettings& settings, const QString& gro
 
     if (!backend.isAvailable()) {
         qCDebug(SecretMigrationLog) << "Secret store" << backend.kind() << "is not available, keeping" << name
-                                      << "in the settings file";
+                                    << "in the settings file";
         return MigrationState::Pending;
     }
 

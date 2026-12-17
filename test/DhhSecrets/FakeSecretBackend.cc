@@ -31,7 +31,7 @@ SecretResult FakeSecretBackend::write(const QString& name, const QString& value)
     if (unavailable) {
         return SecretResult::Unavailable;
     }
-    if (failWrite) {
+    if (failWrite || failWriteNames.contains(name)) {
         return SecretResult::Error;
     }
 
@@ -44,6 +44,9 @@ SecretResult FakeSecretBackend::remove(const QString& name)
     ++removeCalls;
     if (unavailable) {
         return SecretResult::Unavailable;
+    }
+    if (failRemove) {
+        return removeResult;
     }
 
     return values.remove(name) ? SecretResult::Ok : SecretResult::NotFound;

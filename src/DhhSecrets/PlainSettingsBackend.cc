@@ -8,8 +8,7 @@ const QString SETTINGS_GROUP = QStringLiteral("AI");
 
 PlainSettingsBackend::PlainSettingsBackend(QSettings* settings)
     : _settings(settings)
-{
-}
+{}
 
 bool PlainSettingsBackend::isAvailable() const
 {

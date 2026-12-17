@@ -2,6 +2,7 @@
 
 #include "AppMessages.h"
 #include "PlainSettingsBackend.h"
+#include "QGCApplication.h"
 #if defined(Q_OS_WIN)
 #include "WindowsCredentialBackend.h"
 #elif defined(Q_OS_ANDROID)
@@ -51,7 +52,7 @@ bool MemorySecretBackend::storesInSettingsFile() const
 
 std::unique_ptr<SecretBackend> createDefaultSecretBackend()
 {
-    if (QGC::runningUnitTests()) {
+    if (QGC::runningUnitTests() || (qgcApp() && qgcApp()->simpleBootTest())) {
         return std::make_unique<MemorySecretBackend>();
     }
 

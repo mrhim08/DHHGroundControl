@@ -8,6 +8,8 @@ target_sources(${CMAKE_PROJECT_NAME}
     PRIVATE
         AISecrets.cc
         AISecrets.h
+        ClearStoredAISecrets.cc
+        ClearStoredAISecrets.h
         PlainSettingsBackend.cc
         PlainSettingsBackend.h
         SecretBackend.h
