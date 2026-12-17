@@ -31,6 +31,8 @@ Item {
     readonly property real _logoHeight:      ScreenTools.toolbarHeight * 0.55
     readonly property real _logoWidth:       _logoHeight * 5.24   // The images are 1305 x 249
     readonly property real _logoMargin:      ScreenTools.defaultFontPixelWidth * 1.5
+    readonly property bool _logoIsWhite:     qgcPal.globalTheme !== QGCPalette.Light
+    readonly property real _logoEmptyRight:  _logoIsWhite ? _logoWidth * 0.028 : 0   // The white image has 37 of 1305 columns empty at its right edge
     readonly property bool _showLogo:        width >= leftPanelLayout.implicitWidth + _logoWidth + _logoMargin * 2
 
     function _orderIndicators(appIndicators, vehicleIndicators) {
@@ -104,11 +106,11 @@ Item {
 
         Image {
             anchors.right:          parent.right
-            anchors.rightMargin:    control._logoMargin
+            anchors.rightMargin:    control._logoMargin - control._logoEmptyRight
             anchors.verticalCenter: parent.verticalCenter
             width:                  control._logoWidth
             height:                 control._logoHeight
-            source:                 qgcPal.globalTheme === QGCPalette.Light ? "/res/td_full_logo_black.png" : "/res/td_full_logo_white.png"
+            source:                 control._logoIsWhite ? "/res/td_full_logo_white.png" : "/res/td_full_logo_black.png"
             sourceSize.height:      height
             fillMode:               Image.PreserveAspectFit
             mipmap:                 true
