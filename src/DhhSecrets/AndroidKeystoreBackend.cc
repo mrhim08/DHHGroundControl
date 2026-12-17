@@ -24,15 +24,15 @@ constexpr jint STATUS_ERROR = 4;
 SecretResult toResult(jint status)
 {
     switch (status) {
-    case STATUS_OK:
-        return SecretResult::Ok;
-    case STATUS_NOT_FOUND:
-        return SecretResult::NotFound;
-    case STATUS_UNAVAILABLE:
-        return SecretResult::Unavailable;
-    case STATUS_ERROR:
-    default:
-        return SecretResult::Error;
+        case STATUS_OK:
+            return SecretResult::Ok;
+        case STATUS_NOT_FOUND:
+            return SecretResult::NotFound;
+        case STATUS_UNAVAILABLE:
+            return SecretResult::Unavailable;
+        case STATUS_ERROR:
+        default:
+            return SecretResult::Error;
     }
 }
 
@@ -55,9 +55,9 @@ bool AndroidKeystoreBackend::isAvailable() const
     }
 
     QJniEnvironment env;
-    const jboolean available = QJniObject::callStaticMethod<jboolean>(
-        JAVA_CLASS, "isAvailable", "(Landroid/content/Context;)Z",
-        QNativeInterface::QAndroidApplication::context().object());
+    const jboolean available =
+        QJniObject::callStaticMethod<jboolean>(JAVA_CLASS, "isAvailable", "(Landroid/content/Context;)Z",
+                                               QNativeInterface::QAndroidApplication::context().object());
     if (javaExceptionCleared(env, "isAvailable")) {
         return false;
     }
@@ -88,7 +88,8 @@ SecretResult AndroidKeystoreBackend::read(const QString& name, QString& value)
         return SecretResult::Error;
     }
 
-    const SecretResult result = toResult(status);
+    // Unavailable (the Keystore failed, nothing deleted) stays Unavailable, never NotFound
+    const SecretResult result = _track(toResult(status));
     if (result != SecretResult::Ok) {
         return result;
     }
@@ -113,7 +114,7 @@ SecretResult AndroidKeystoreBackend::write(const QString& name, const QString& v
         return SecretResult::Error;
     }
 
-    return toResult(status);
+    return _track(toResult(status));
 }
 
 SecretResult AndroidKeystoreBackend::remove(const QString& name)
@@ -126,7 +127,15 @@ SecretResult AndroidKeystoreBackend::remove(const QString& name)
         return SecretResult::Error;
     }
 
-    return toResult(status);
+    return _track(toResult(status));
+}
+
+SecretResult AndroidKeystoreBackend::_track(SecretResult result)
+{
+    if (result == SecretResult::Unavailable) {
+        _available = false;
+    }
+    return result;
 }
 
 QString AndroidKeystoreBackend::kind() const

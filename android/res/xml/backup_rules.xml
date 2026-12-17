@@ -8,4 +8,7 @@
     <exclude domain="external" path="CrashLogs/" />
     <exclude domain="database" path="" />
     <exclude domain="sharedpref" path="" />
+    <!-- Settings INI (may hold API keys and tokens); its exact path under the app data dir depends on Qt -->
+    <exclude domain="file" path="." />
+    <exclude domain="root" path="." />
 </full-backup-content>

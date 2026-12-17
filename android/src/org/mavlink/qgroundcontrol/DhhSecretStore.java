@@ -14,8 +14,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.Key;
 import java.security.KeyStore;
+import java.security.KeyStoreException;
 import java.security.ProviderException;
-import java.security.UnrecoverableKeyException;
 import java.util.Arrays;
 import java.util.regex.Pattern;
 
@@ -69,8 +69,9 @@ public class DhhSecretStore {
 
     /**
      * Reads a secret into out[0], which is set to null unless the result is STATUS_OK.
-     * A file that can no longer be decrypted (the key is gone or invalidated, or the file is damaged) is deleted
-     * and reads as STATUS_NOT_FOUND, so the user enters the secret again.
+     * A file that provably can never be decrypted (the key is absent or permanently invalidated, or the tag does
+     * not match) is deleted and reads as STATUS_NOT_FOUND, so the user enters the secret again. Any other Keystore
+     * failure reads as STATUS_UNAVAILABLE and deletes nothing.
      */
     public static int read(final Context context, final String name, final String[] out) {
         synchronized (lock) {
@@ -102,9 +103,20 @@ public class DhhSecretStore {
                     return failed("read", STATUS_ERROR, e);
                 }
 
+                if (data == null || data[0] != FILE_VERSION) {
+                    // Not a file this version wrote; kept, and replaced by the next write
+                    return failed("read", STATUS_ERROR, null);
+                }
+
+                // Deletes only on proof the file can never be decrypted: the key is absent or permanently
+                // invalidated, or the tag does not match. Any other Keystore failure may be transient (keystore2),
+                // and the key is shared by every secret, so it deletes nothing.
                 try {
                     final SecretKey key = existingKey(keyStore);
-                    if (key == null || data == null || data[0] != FILE_VERSION) {
+                    if (key == null) {
+                        if (keyStore.containsAlias(KEY_ALIAS)) {
+                            return failed("read", STATUS_UNAVAILABLE, null);
+                        }
                         return discard(file, null);
                     }
                     final Cipher cipher = Cipher.getInstance(TRANSFORMATION);
@@ -114,13 +126,14 @@ public class DhhSecretStore {
                     out[0] = new String(plain, StandardCharsets.UTF_8);
                     Arrays.fill(plain, (byte) 0);
                     return STATUS_OK;
-                } catch (final KeyPermanentlyInvalidatedException | UnrecoverableKeyException e) {
+                } catch (final KeyPermanentlyInvalidatedException e) {
                     // The key can never be used again; the next write creates a new one
                     deleteKey(keyStore);
                     return discard(file, e);
                 } catch (final AEADBadTagException e) {
                     return discard(file, e);
                 } catch (final GeneralSecurityException | ProviderException e) {
+                    // Includes UnrecoverableKeyException, which does not prove the key is gone
                     return failed("read", STATUS_UNAVAILABLE, e);
                 }
             } catch (final Exception e) {
@@ -217,6 +230,10 @@ public class DhhSecretStore {
         if (existing != null) {
             return existing;
         }
+        if (keyStore.containsAlias(KEY_ALIAS)) {
+            // Present but not usable as a secret key: never overwrite it
+            throw new KeyStoreException("Keystore entry is not a secret key");
+        }
 
         final KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER);
         generator.init(new KeyGenParameterSpec.Builder(KEY_ALIAS,
@@ -234,8 +251,9 @@ public class DhhSecretStore {
         final Cipher cipher = Cipher.getInstance(TRANSFORMATION);
         try {
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey(keyStore));
-        } catch (final KeyPermanentlyInvalidatedException | UnrecoverableKeyException e) {
-            // Replace a key that can never be used again; files sealed with it are discarded when read
+        } catch (final KeyPermanentlyInvalidatedException e) {
+            // Replace a key that can never be used again; files sealed with it are discarded when read.
+            // UnrecoverableKeyException may be transient and propagates (STATUS_UNAVAILABLE): the key is kept.
             QGCLogger.w(TAG, "Replacing the Keystore key: " + e.getClass().getName());
             keyStore.deleteEntry(KEY_ALIAS);
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey(keyStore));

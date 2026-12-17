@@ -15,5 +15,8 @@ public:
     bool storesInSettingsFile() const override;
 
 private:
-    mutable bool _available = false;  // Cached once true; a failure is retried on the next call
+    /// Forgets the cached availability when the Keystore failed
+    SecretResult _track(SecretResult result);
+
+    mutable bool _available = false;  // Cached while true; cleared by an Unavailable result, a failure is retried
 };
