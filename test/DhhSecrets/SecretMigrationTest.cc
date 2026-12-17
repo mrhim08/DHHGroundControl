@@ -1,0 +1,204 @@
+#include "SecretMigrationTest.h"
+
+#include <QtCore/QFile>
+#include <QtCore/QSettings>
+
+#include "FakeSecretBackend.h"
+#include "PlainSettingsBackend.h"
+#include "SecretMigration.h"
+
+namespace {
+const QString kGroup = QStringLiteral("AI");
+const QString kName = QStringLiteral("claudeApiKey");
+const QString kKey = QStringLiteral("AI/claudeApiKey");
+const QString kValue = QStringLiteral("test-key-123");
+
+/// True when a fresh QSettings on \a path (so, what is on disk) holds \a key
+bool onDiskContains(const QString& path, const QString& key)
+{
+    QSettings reopened(path, QSettings::IniFormat);
+    return reopened.contains(key);
+}
+}  // namespace
+
+void SecretMigrationTest::init()
+{
+    UnitTest::init();
+    QVERIFY(_dir.isValid());
+    _iniPath = _dir.filePath(QStringLiteral("settings.ini"));
+    QFile::remove(_iniPath);
+    _settings = std::make_unique<QSettings>(_iniPath, QSettings::IniFormat);
+}
+
+void SecretMigrationTest::cleanup()
+{
+    _settings.reset();
+    UnitTest::cleanup();
+}
+
+QString SecretMigrationTest::_iniValue(const QString& name) const
+{
+    QSettings reopened(_iniPath, QSettings::IniFormat);
+    return reopened.value(kGroup + QLatin1Char('/') + name).toString();
+}
+
+void SecretMigrationTest::_successMovesValueAndPersistsRemoval()
+{
+    _settings->setValue(kKey, kValue);
+    _settings->sync();
+    FakeSecretBackend backend;
+
+    QCOMPARE(migrateSecretFromSettings(*_settings, kGroup, kName, backend), MigrationState::Done);
+
+    QCOMPARE(backend.values.value(kName), kValue);
+    QVERIFY(!_settings->contains(kKey));
+    // The removal must have reached the file, not only the in-memory QSettings
+    QVERIFY(!onDiskContains(_iniPath, kKey));
+}
+
+void SecretMigrationTest::_failedWriteIsPendingAndKeepsSettingsValue()
+{
+    _settings->setValue(kKey, kValue);
+    _settings->sync();
+    FakeSecretBackend backend;
+    backend.failWrite = true;
+
+    QCOMPARE(migrateSecretFromSettings(*_settings, kGroup, kName, backend), MigrationState::Pending);
+
+    QCOMPARE(_settings->value(kKey).toString(), kValue);
+    QCOMPARE(_iniValue(kName), kValue);
+}
+
+void SecretMigrationTest::_corruptedReadBackIsPendingAndKeepsSettingsValue()
+{
+    _settings->setValue(kKey, kValue);
+    _settings->sync();
+    FakeSecretBackend backend;
+    backend.corruptReadBack = true;
+
+    QCOMPARE(migrateSecretFromSettings(*_settings, kGroup, kName, backend), MigrationState::Pending);
+
+    QCOMPARE(_settings->value(kKey).toString(), kValue);
+    QCOMPARE(_iniValue(kName), kValue);
+}
+
+void SecretMigrationTest::_failedReadBackIsPendingAndKeepsSettingsValue()
+{
+    _settings->setValue(kKey, kValue);
+    _settings->sync();
+    FakeSecretBackend backend;
+    backend.failRead = true;
+
+    QCOMPARE(migrateSecretFromSettings(*_settings, kGroup, kName, backend), MigrationState::Pending);
+
+    QCOMPARE(_settings->value(kKey).toString(), kValue);
+    QCOMPARE(_iniValue(kName), kValue);
+}
+
+void SecretMigrationTest::_unavailableBackendIsPendingWithoutWriteAttempt()
+{
+    _settings->setValue(kKey, kValue);
+    _settings->sync();
+    FakeSecretBackend backend;
+    backend.unavailable = true;
+
+    QCOMPARE(migrateSecretFromSettings(*_settings, kGroup, kName, backend), MigrationState::Pending);
+
+    QCOMPARE(backend.writeCalls, 0);
+    QCOMPARE(_settings->value(kKey).toString(), kValue);
+    QCOMPARE(_iniValue(kName), kValue);
+}
+
+void SecretMigrationTest::_absentOrEmptySettingsValueIsNotNeeded_data()
+{
+    QTest::addColumn<bool>("keyPresent");
+
+    QTest::newRow("key absent") << false;
+    QTest::newRow("key present but empty string") << true;
+}
+
+void SecretMigrationTest::_absentOrEmptySettingsValueIsNotNeeded()
+{
+    QFETCH(bool, keyPresent);
+    if (keyPresent) {
+        _settings->setValue(kKey, QString());
+        _settings->sync();
+    }
+    FakeSecretBackend backend;
+
+    QCOMPARE(migrateSecretFromSettings(*_settings, kGroup, kName, backend), MigrationState::NotNeeded);
+
+    QCOMPARE(backend.totalCalls(), 0);
+    QVERIFY(backend.values.isEmpty());
+}
+
+void SecretMigrationTest::_settingsValueWinsOverDifferentBackendValue()
+{
+    _settings->setValue(kKey, kValue);
+    _settings->sync();
+    FakeSecretBackend backend;
+    backend.values.insert(kName, QStringLiteral("test-old-value"));
+
+    QCOMPARE(migrateSecretFromSettings(*_settings, kGroup, kName, backend), MigrationState::Done);
+
+    QCOMPARE(backend.values.value(kName), kValue);
+    QVERIFY(!onDiskContains(_iniPath, kKey));
+}
+
+void SecretMigrationTest::_plainBackendKeepsKey()
+{
+    _settings->setValue(kKey, kValue);
+    _settings->sync();
+    PlainSettingsBackend backend(_settings.get());
+
+    QCOMPARE(migrateSecretFromSettings(*_settings, kGroup, kName, backend), MigrationState::NotApplicable);
+
+    QCOMPARE(_settings->value(kKey).toString(), kValue);
+    QCOMPARE(_iniValue(kName), kValue);
+}
+
+void SecretMigrationTest::_otherKeysInGroupAreUntouched()
+{
+    _settings->setValue(kKey, kValue);
+    _settings->setValue(QStringLiteral("AI/groqApiKey"), QStringLiteral("test-groq-456"));
+    _settings->setValue(QStringLiteral("AI/model"), QStringLiteral("test-model"));
+    _settings->setValue(QStringLiteral("Other/claudeApiKey"), QStringLiteral("test-other"));
+    _settings->sync();
+    FakeSecretBackend backend;
+
+    QCOMPARE(migrateSecretFromSettings(*_settings, kGroup, kName, backend), MigrationState::Done);
+
+    QCOMPARE(_iniValue(QStringLiteral("groqApiKey")), QStringLiteral("test-groq-456"));
+    QCOMPARE(_iniValue(QStringLiteral("model")), QStringLiteral("test-model"));
+    QCOMPARE(QSettings(_iniPath, QSettings::IniFormat).value(QStringLiteral("Other/claudeApiKey")).toString(),
+             QStringLiteral("test-other"));
+    QCOMPARE(backend.values.size(), 1);
+    QVERIFY(!backend.values.contains(QStringLiteral("groqApiKey")));
+}
+
+void SecretMigrationTest::_unusualValuesRoundTripExactly_data()
+{
+    QTest::addColumn<QString>("value");
+
+    QTest::newRow("spaces inside") << QStringLiteral("test key with spaces");
+    QTest::newRow("equals signs") << QStringLiteral("test=key==value=");
+    QTest::newRow("unicode") << QString::fromUtf8("test-kh\xC3\xB3""a-\xE2\x82\xAC-\xE6\xBC\xA2\xE5\xAD\x97");
+    QTest::newRow("200+ chars") << (QStringLiteral("test-") + QString(230, QLatin1Char('x')));
+    QTest::newRow("semicolon and quotes") << QStringLiteral("test;\"key\",'a'#b");
+}
+
+void SecretMigrationTest::_unusualValuesRoundTripExactly()
+{
+    QFETCH(QString, value);
+    _settings->setValue(kKey, value);
+    _settings->sync();
+    // What the file really hands back must be the value itself, otherwise the check below proves nothing
+    QCOMPARE(_iniValue(kName), value);
+    FakeSecretBackend backend;
+
+    QCOMPARE(migrateSecretFromSettings(*_settings, kGroup, kName, backend), MigrationState::Done);
+
+    QCOMPARE(backend.values.value(kName), value);
+}
+
+UT_REGISTER_TEST(SecretMigrationTest, TestLabel::Unit)
