@@ -100,7 +100,7 @@ Các thay đổi của DHH so với baseline `dhh-baseline-2026-12-09` (TitanGro
 
 ## 13. Cập nhật gói Python của bộ công cụ
 
-Vào v2.0.5 (chưa phát hành).
+Vào v2.0.5 (đã phát hành 2026-12-17).
 
 - Nâng 7 gói trong `tools/uv.lock` đang có cảnh báo bảo mật: certifi 2026.5.20 thành 2026.11.20, brotli 1.2.0 thành 1.2.1, soupsieve 2.10 thành 4.1.4, brotlicffi 1.2.0.1 thành 1.2.1.0, pillow 12.3.0 thành 13.0.0, virtualenv 21.7.13 thành 21.17.4, filelock 3.29.0 thành 4.5.1 (đúng các phiên bản upstream đang khóa). Làm bằng `uv lock --upgrade-package <gói>==<phiên bản>` cho từng gói, không nâng toàn bộ.
 - Bị kéo theo: distlib 0.4.0 thành 0.4.5 và packaging 26.2 thành 26.4 (virtualenv 21.17.4 đòi `distlib>=0.4.3`, `packaging>=26.3`). Bị bỏ vì chỉ dành cho Python dưới 3.11: exceptiongroup, tomli, numpy 2.2.6, rpds-py 0.30.0, và mục pillow 12.3.0 (lock từng có hai mục pillow, 12.3.0 cho Python dưới 3.11 và 13.0.0 cho 3.11 trở lên). aqtinstall giữ nguyên commit đã khóa.
@@ -111,7 +111,7 @@ Vào v2.0.5 (chưa phát hành).
 
 ## 14. v2.0.5
 
-Chưa phát hành.
+Đã phát hành 2026-12-17 (PR #10).
 
 - Logo toolbar: hai PNG `resources/td_full_logo_black.png` và `resources/td_full_logo_white.png` cắt từ 1800x400 còn 1305x249. Trong `src/Toolbar/FlyViewToolBar.qml`, `_logoHeight` từ 0.7 thành 0.55 chiều cao toolbar và tỷ lệ từ 4.5 thành 5.24. Chữ cao hơn khoảng 26%; bề ngang logo từ 3.15 thành 2.88 lần chiều cao toolbar. Hai PNG và tỷ lệ trong QML phải đi cùng nhau. Icon trang General (`src/AppSettings/pages/SettingsPages.json`): `cog.svg` thay `QGCLogoWhite.svg`.
 - MockLink (chỉ mã giả lập và test, `src/Comms/MockLink/MockLink.cc`, `MockLink.h`): bộ đếm system id quay vòng trong 128..254. Trước đó, chạy nhiều test trong một tiến trình thì id lên 255 (trùng id của GCS) rồi 0 và crash. Test mới `MockLinkSystemIdTest` (đỏ 7/12 ca trước khi sửa, xanh sau khi sửa) và `SettingsPagesIconTest` (đã chứng minh đỏ khi icon không tồn tại).
