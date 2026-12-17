@@ -29,7 +29,7 @@ Các thay đổi của DHH so với baseline `dhh-baseline-2026-12-09` (TitanGro
 - Lần 1 (INI ghi nhầm tên) FAIL: app tạo 10 thư mục rỗng trong OneDrive (đã xóa theo đồng ý của người dùng) và AutoConnect UDP mở link, không có xe nối.
 - Lần 2 (INI Daily: savePath ngoài OneDrive, AutoConnect tắt) đạt: prefs của app khác không đổi, dữ liệu của app khác trong `%APPDATA%` và mẫu tên Temp không đổi, không thư mục mới trong Documents, thoát sạch, 0 dòng nối link. Bằng chứng cục bộ ở `.dhh-work\p5\` (ngoài git). Chi tiết ở `DHH_AGENTS.md`.
 - Chưa kiểm ở 5a: MockLink, SITL, AI widget trên giao diện, tile bản đồ.
-- Phase 5 S7 (MockLink ArduCopter, chế độ thường, 541 s, thoát sạch): cô lập A1-A5 đạt; telemetry và bảng tham số (chỉ xem) đạt; khung Titan AI có nhãn "AI read-only", không có Execute (đạt có điều kiện: chưa có key nên chưa thấy action bị chặn trên UI); không arm, không ghi tham số (đạt có điều kiện: chỉ có ảnh chụp). `QGCVersionCheck` không chạy ở bản Daily (`QGCApplication.cc:377-379`). Chưa kiểm: nội dung mạng, tải log lên `logs.px4.io` (INI có `PublicLog=true`). Rủi ro bảo mật 09 soát (chưa sửa) ở `DHH_AGENTS.md`.
+- Phase 5 S7 (MockLink ArduCopter, chế độ thường, 541 s, thoát sạch): cô lập A1-A5 đạt; telemetry và bảng tham số (chỉ xem) đạt; khung Titan AI có nhãn "AI read-only", không có Execute (đạt có điều kiện: chưa có key nên chưa thấy action bị chặn trên UI); không arm, không ghi tham số (đạt có điều kiện: chỉ có ảnh chụp). `QGCVersionCheck` không chạy ở bản Daily (`QGCApplication.cc:380-382`). Chưa kiểm: nội dung mạng, tải log lên `logs.px4.io` (INI có `PublicLog=true`). Rủi ro bảo mật 09 soát (chưa sửa) ở `DHH_AGENTS.md`.
 - Rủi ro bổ sung: `_wipeOldCaches` xóa đệ quy `%LOCALAPPDATA%\cache\QGCMapCache55|100|300` khi khởi động (`src/QtLocationPlugin/QGeoFileTileCacheQGC.cpp:163-173`); máy có QGC thật sẽ mất cache bản đồ của QGC.
 - Rủi ro còn lại: bộ gỡ cài NSIS xóa `$APPDATA\<ORG>`; `_wipeOldCaches`; dọn `*.mavlink` trong Temp; TitanUpdater trỏ repo Titan (đã xử lý ở Phase 8, mục 7); cache shader Qt dùng chung. Chi tiết ở `DHH_AGENTS.md`, mục "Dữ liệu cục bộ và cô lập".
 
@@ -37,12 +37,12 @@ Các thay đổi của DHH so với baseline `dhh-baseline-2026-12-09` (TitanGro
 
 - Thêm quy trình lấy cập nhật từ Titan; bỏ SITL theo quyết định 2026-12-11. Danh sách 13 file móc (kiểm 2026-12-11) ở `DHH_AGENTS.md` mục "Lấy cập nhật từ Titan".
 
-## 6. Phase 7 (đang làm)
+## 6. Phase 7 (đã phát hành v2.0.2)
 
 - Usage Tips chỉ đọc: `src/AppSettings/AISettings.qml` (dòng 133 và 140) đổi sang câu hỏi chỉ đọc. Test `test/AI/AISettingsReadOnlyTipsTest.cmake`, đăng ký trong `test/AI/CMakeLists.txt` (`add_test`, nhãn Unit); fail ở bản cũ, pass ở bản mới.
 - Bản Release Daily cho hiện trường: build bằng 3 script ngoài git, kết quả ở `deploy-dhh` (1449 file); không dùng NSIS; đã chạy thật 2026-12-12 không có xe (exe SHA256 bắt đầu `2628BDF5`; `--simple-boot-test` exit 0 trong 8,1 s (07 đối chiếu danh sách thư mục trước và sau, không thấy mục mới); chế độ thường 45 s đạt A1-A5, thoát sạch, 0 link; lần chạy này không mở trang Help và không bắt gói tin, bản này build trước Phase 8 nên mở Help thì TitanUpdater gọi GitHub của Titan, "không gọi về Titan" chỉ đúng khi không mở Help; bản build từ Phase 8 trỏ repo DHH); chưa kiểm khi có xe, rủi ro bảo mật vẫn chỉ kiểm bằng đọc mã. Xem `DHH_AGENTS.md` mục "Bản Release cho hiện trường".
 - Soát bảo mật bản Release và hướng dẫn hiện trường: xem `DHH_AGENTS.md`. Terrain `VerifyNone` đã hết ở Release; các mục khác còn, chưa sửa mã. Bản đề xuất gửi Titan đã soạn, chưa gửi.
-- PR #2: https://github.com/mrhim08/DHHGroundControl/pull/2, vào `master`, chưa merge.
+- PR #2: https://github.com/mrhim08/DHHGroundControl/pull/2, vào `master`; đã merge và phát hành trong v2.0.2.
 - Danh sách móc tăng từ 13 lên 15 file.
 
 ## 7. Phase 8: phát hành và updater của DHH
@@ -80,9 +80,9 @@ Các thay đổi của DHH so với baseline `dhh-baseline-2026-12-09` (TitanGro
 
 ## 10. Liên hệ trong User-Agent của nguồn ADS-B internet
 
-- Liên hệ gửi trong User-Agent (`kContact` trong `src/TitanAdsb/AdsbInternetSource.cc`) đổi từ Titan sang DHH: link repo DHH và email của chủ dự án. Chỉnh ở v2.0.5: User-Agent này gửi cho mọi máy chủ ADS-B internet, kể cả adsb.fi mặc định (`AdsbInternetSource.cc:289`), không chỉ adsb.lol. Nguồn ADS-B internet mặc định tắt.
-- Khi lấy bản Titan, giữ liên hệ DHH ở `kContact`. File này nằm trong "Danh sách móc" của `DHH_AGENTS.md`.
-- Chưa có trong v2.0.2 (phát hành 2026-12-12); vào bản sau.
+- Liên hệ gửi trong User-Agent (`kContact` trong `src/TitanAdsb/AdsbInternetSource.cc`) đổi từ Titan sang DHH: link repo DHH và email của chủ dự án. Từ v2.0.6 chỉ còn link repo DHH, đã bỏ email. Chỉnh ở v2.0.5: User-Agent này gửi cho mọi máy chủ ADS-B internet, kể cả adsb.fi mặc định (`AdsbInternetSource.cc:289`), không chỉ adsb.lol. Nguồn ADS-B internet mặc định tắt.
+- Khi lấy bản Titan, giữ liên hệ DHH (chỉ link repo, không có email) ở `kContact`. File này nằm trong "Danh sách móc" của `DHH_AGENTS.md`.
+- Chưa có trong v2.0.2 (phát hành 2026-12-12); vào bản sau. Bản v2.0.5 trở về trước còn gửi email trong User-Agent; bỏ email ở v2.0.6 (mục 15).
 
 ## 11. v2.0.3
 
@@ -105,7 +105,7 @@ Vào v2.0.5 (đã phát hành 2026-12-17).
 - Nâng 7 gói trong `tools/uv.lock` đang có cảnh báo bảo mật: certifi 2026.5.20 thành 2026.11.20, brotli 1.2.0 thành 1.2.1, soupsieve 2.10 thành 4.1.4, brotlicffi 1.2.0.1 thành 1.2.1.0, pillow 12.3.0 thành 13.0.0, virtualenv 21.7.13 thành 21.17.4, filelock 3.29.0 thành 4.5.1 (đúng các phiên bản upstream đang khóa). Làm bằng `uv lock --upgrade-package <gói>==<phiên bản>` cho từng gói, không nâng toàn bộ.
 - Bị kéo theo: distlib 0.4.0 thành 0.4.5 và packaging 26.2 thành 26.4 (virtualenv 21.17.4 đòi `distlib>=0.4.3`, `packaging>=26.3`). Bị bỏ vì chỉ dành cho Python dưới 3.11: exceptiongroup, tomli, numpy 2.2.6, rpds-py 0.30.0, và mục pillow 12.3.0 (lock từng có hai mục pillow, 12.3.0 cho Python dưới 3.11 và 13.0.0 cho 3.11 trở lên). aqtinstall giữ nguyên commit đã khóa.
 - Yêu cầu Python của bộ công cụ: `requires-python` trong `tools/pyproject.toml` từ `>=3.10` thành `>=3.11.5`, vì soupsieve 4.1.4 đòi 3.11.5 trở lên và pillow 13 đòi 3.11 trở lên. Đặt `>=3.11` thì lock tách nhánh và gài beautifulsoup4 4.6.3 (năm 2018) cho 3.11.0 đến 3.11.4. `tools/.python-version` từ 3.10 thành 3.12 (phiên bản CI và bản phát hành DHH dùng).
-- Chưa đổi: `ruff.toml` (`target-version`), `pyrightconfig.json` (`pythonVersion`) vẫn ghi 3.10, và ma trận Python trong `.github/workflows/ci-scripts.yml` vẫn có 3.10 (job đó sẽ không dựng được môi trường từ lock mới); job thứ hai dùng Python 3.10 ở `ci-scripts.yml:185` cũng chưa đổi. Workflow này chỉ chạy tay (`workflow_dispatch`), DHH không dùng. `cmake/modules/PythonVenv.cmake:86-94` vẫn kiểm và báo >=3.10, nên máy có Python 3.10 đến 3.11.4 qua bước kiểm rồi lỗi ở `uv sync`.
+- Chưa đổi ở v2.0.5 (ở v2.0.6, mục 15, chỉ `cmake/modules/PythonVenv.cmake` được sửa; `ruff.toml`, `pyrightconfig.json` và `ci-scripts.yml` giữ nguyên có chủ ý): `ruff.toml` (`target-version`), `pyrightconfig.json` (`pythonVersion`) vẫn ghi 3.10, và ma trận Python trong `.github/workflows/ci-scripts.yml` vẫn có 3.10 (job đó sẽ không dựng được môi trường từ lock mới); job thứ hai dùng Python 3.10 ở `ci-scripts.yml:185` cũng chưa đổi. Workflow này chỉ chạy tay (`workflow_dispatch`), DHH không dùng. `cmake/modules/PythonVenv.cmake:86-94` vẫn kiểm và báo >=3.10, nên máy có Python 3.10 đến 3.11.4 qua bước kiểm rồi lỗi ở `uv sync`.
 - Ba file `tools/uv.lock`, `tools/pyproject.toml`, `tools/.python-version` nằm trong "Danh sách móc" của `DHH_AGENTS.md` (79 lên 82 file).
 - Đã kiểm (2026-12-15, Windows, Python 3.12.10): `tools/tests` trước và sau khi nâng đều 1213 test, 1181 pass, 15 fail, 17 skip, cùng tên test fail (15 fail có sẵn, không do thay đổi này). `install_python.py` nhóm scripts và qt exit 0. aqt tải và giải nén được một archive Qt nhỏ (LZMA, không phải brotli). brotli kiểm bằng vòng nén/giải nén qua py7zr. Chưa kiểm: brotlicffi (chỉ cài trên PyPy), Python 3.11.x, một lượt build phát hành đầy đủ với lock mới.
 
@@ -120,3 +120,15 @@ Vào v2.0.5 (đã phát hành 2026-12-17).
 - Sửa mục 10 ở trên (User-Agent có liên hệ gửi cho mọi máy chủ ADS-B internet).
 - 13 file mới vào "Danh sách móc" của `DHH_AGENTS.md` (82 lên 95 file).
 - Đã kiểm: (2026-12-16, Windows, Debug) bộ `-L Unit` trước khi sửa 341/359, sau khi sửa 340/361. 18 test lỗi sẵn vẫn lỗi như cũ. Ba test lỗi thêm ở lượt chạy song song (`TestBaseClassesTest`, `GPSReceiverSettingsTest`, `SurveyComplexItemTest`) đều đạt 3/3 khi chạy riêng, nên xếp là chập chờn. `JsonResourceAuditTest` chạy trực tiếp đạt 3/3 (khoảng 2 phút, quá giới hạn 60 giây của ctest). `GimbalControllerDeltaYawTest` và `GimbalControllerBasicsTest` với `--unittest-stress:10` và `:7` đều thoát 0; trước khi sửa, chạy lặp kiểu này crash 0xC0000005. Chưa kiểm: logo và icon trong cửa sổ app thật, boot test trên máy phát triển.
+
+## 15. v2.0.6
+
+Chưa phát hành. Phần thứ nhất của bản này; các thay đổi tiếp theo của bản sẽ được thêm vào mục này.
+
+- ADS-B: User-Agent gửi tới các máy chủ ADS-B internet chỉ còn link repo DHH, đã bỏ email (`kContact` trong `src/TitanAdsb/AdsbInternetSource.cc`, xem mục 10).
+- Android: `android:allowBackup` trong `android/AndroidManifest.xml` đổi từ `true` thành `false`. Bản cũ có thể đã tạo bản sao lưu đám mây chứa file cài đặt (kể cả API key nhập trong app); đổi này không xóa các bản đó, nên key cũ cần được thu hồi và tạo lại. Cài đặt app không được khôi phục khi sang máy mới. Xem `PRIVACY.md`.
+- Python: điều kiện kiểm và thông báo phiên bản trong `cmake/modules/PythonVenv.cmake` sửa thành 3.11.5 cho khớp `requires-python >=3.11.5`. `ruff.toml` (`py310`) và `pyrightconfig.json` (`3.10`) giữ nguyên có chủ ý: mức lint là bản Python thấp nhất mà một script phải chạy được, và `tools/moccache.py` chạy bằng Python hệ thống mà `_qgc_verify_moccache_python` trong `cmake/Helpers.cmake` chấp nhận từ 3.10, không phụ thuộc `requires-python` của venv. `.github/workflows/ci-scripts.yml` và `.github/ci-overview.md` cũng giữ nguyên có chủ ý: workflow cũ, chỉ chạy tay, DHH không dùng.
+- MockLink: dùng hằng số có tên thay cho số 128 viết lặp lại (mục 14; không đổi hành vi).
+- Test: `SettingsPagesIconTest` được đơn giản hóa.
+- Logo toolbar: `anchors.rightMargin` của logo trong `src/Toolbar/FlyViewToolBar.qml` bằng `_logoMargin - _logoEmptyRight`, với `_logoEmptyRight` là `_logoWidth * 0.028` khi dùng ảnh trắng (`_logoIsWhite`) và 0 khi dùng ảnh đen. PNG trắng có khoảng 2.84% cột trống ở mép phải nên cần chỉnh; PNG đen chỉ 0.15%, giữ lề `_logoMargin` như cũ.
+- Danh sách móc của `DHH_AGENTS.md` thêm `android/AndroidManifest.xml` (thuộc tính `allowBackup`), `cmake/modules/PythonVenv.cmake` và ghi chú lề phải logo (95 lên 97 file).

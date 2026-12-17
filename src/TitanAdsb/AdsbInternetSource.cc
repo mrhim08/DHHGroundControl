@@ -27,7 +27,7 @@ constexpr double kFeetToMeters = 0.3048;
 constexpr double kFeetPerMinuteToMetersPerSecond = 0.00508;
 
 /// This fork's contact, which adsb.lol asks API clients to put in their User-Agent
-constexpr const char* kContact = "https://github.com/mrhim08/DHHGroundControl, mr.him08@gmail.com";
+constexpr const char* kContact = "https://github.com/mrhim08/DHHGroundControl";
 
 /// Non-ICAO addresses (TIS-B, ADS-R) come as "~" and six hex digits; bit 24 keeps them apart from real ones
 constexpr uint32_t kNonIcaoAddressFlag = 0x01000000;
