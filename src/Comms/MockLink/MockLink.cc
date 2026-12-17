@@ -37,11 +37,11 @@
 QGC_LOGGING_CATEGORY(MockLinkLog, "Comms.MockLink.MockLink")
 QGC_LOGGING_CATEGORY(MockLinkVerboseLog, "Comms.MockLink.MockLink:verbose")
 
-std::atomic<int> MockLink::_nextVehicleSystemId{128};
-
 // Wrap within 128..254: 255 is the GCS system id and 0 is not a valid MAVLink system id
 static constexpr unsigned int FIRST_VEHICLE_SYSTEM_ID = 128;
 static constexpr unsigned int VEHICLE_SYSTEM_ID_COUNT = 127;
+
+std::atomic<int> MockLink::_nextVehicleSystemId{FIRST_VEHICLE_SYSTEM_ID};
 
 int MockLink::_systemIdForCounter(int counter)
 {
@@ -183,8 +183,10 @@ MockLink::MockLink(SharedLinkConfigurationPtr &config, QObject *parent)
     , _sendRadioStatusEnabled(_mockConfig->sendRadioStatus())
     , _vehicleSystemId(_systemIdForCounter(_mockConfig->incrementVehicleId() ? _nextVehicleSystemId++
                                                             : _nextVehicleSystemId.load()))
-    , _vehicleLatitude(_defaultVehicleLatitude + ((_vehicleSystemId - 128) * 0.0001))
-    , _vehicleLongitude(_defaultVehicleLongitude + ((_vehicleSystemId - 128) * 0.0001))
+    , _vehicleLatitude(_defaultVehicleLatitude +
+                       ((_vehicleSystemId - static_cast<int>(FIRST_VEHICLE_SYSTEM_ID)) * 0.0001))
+    , _vehicleLongitude(_defaultVehicleLongitude +
+                        ((_vehicleSystemId - static_cast<int>(FIRST_VEHICLE_SYSTEM_ID)) * 0.0001))
     , _boardVendorId(_mockConfig->boardVendorId())
     , _boardProductId(_mockConfig->boardProductId())
     , _missionItemHandler(new MockLinkMissionItemHandler(this))
