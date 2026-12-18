@@ -23,6 +23,7 @@
 #include "QGCCompression.h"
 #include "QGCLoggingCategory.h"
 #include "QGCVersionCheck.h"
+#include "UpdateRepository.h"
 #include "qgc_version.h"
 
 QGC_LOGGING_CATEGORY(TitanUpdaterLog, "TitanUpdater.TitanUpdater")
@@ -112,8 +113,7 @@ bool TitanUpdater::closesToInstall() const
 
 bool TitanUpdater::developmentChannelAvailable() const
 {
-    // Only Titan's repository publishes the rolling "dev" release
-    return QLatin1String(kRepository) == QLatin1String("Titan-Dynamics/TitanGroundControl");
+    return UpdateRepository::hasDevelopmentChannel(QLatin1String(kRepository));
 }
 
 QString TitanUpdater::sourceUrl() const

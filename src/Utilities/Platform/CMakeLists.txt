@@ -9,8 +9,12 @@ target_sources(${CMAKE_PROJECT_NAME}
         Platform.h
         GraphicsSetup.cc
         GraphicsSetup.h
+        LegacyDataMigration.cc
+        LegacyDataMigration.h
         RunGuard.cc
         RunGuard.h
+        UpdateRepository.cc
+        UpdateRepository.h
 )
 
 # Signal handling uses POSIX signals, not available on mobile platforms
