@@ -1,9 +1,7 @@
 name: TD_Dev
 
+# Manual only: DHH_Dev publishes the dev prerelease for this fork.
 on:
-  push:
-    branches:
-      - development
   workflow_dispatch:
 
 concurrency:
