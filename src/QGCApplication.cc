@@ -3,6 +3,7 @@
 #include <QtConcurrent/QtConcurrentRun>
 #include <QtCore/QEvent>
 #include <QtCore/QFile>
+#include <QtCore/QFileInfo>
 #include <QtCore/QMetaMethod>
 #include <QtCore/QMetaObject>
 #include <QtCore/private/qthread_p.h>
@@ -26,6 +27,7 @@
 #include "GraphicsSetup.h"
 #include "JoystickManager.h"
 #include "JsonParsing.h"
+#include "LegacyDataMigration.h"
 #include "LinkManager.h"
 #include "LogManager.h"
 #include "MAVLinkProtocol.h"
@@ -40,7 +42,9 @@
 #include "QGCNetworkHelper.h"
 #include "QGCVersionCheck.h"
 #include "ScreenToolsController.h"
+#include "SecretBackendFactory.h"
 #include "SettingsManager.h"
+#include "UpdateRepository.h"
 #include "Vehicle.h"
 #include "VideoManager.h"
 #include "qgc_version.h"
@@ -106,6 +110,28 @@ QGCApplication::QGCApplication(int& argc, char* argv[], const QGCCommandLinePars
 
     // Set settings format
     QSettings::setDefaultFormat(QSettings::IniFormat);
+
+#ifndef QGC_DAILY_BUILD
+    // First Stable start: take a copy of the Daily build's settings before anything reads or writes our own. Unit
+    // tests and the boot test are kept away from the real files and the OS key store.
+    if (!_runningUnitTests && !_simpleBootTest) {
+        const QString dailyIni = QSettings(QSettings::IniFormat, QSettings::UserScope, organizationName(),
+                                           QStringLiteral("%1 Daily").arg(QGC_APP_NAME))
+                                     .fileName();
+        const QString stableIni =
+            QSettings(QSettings::IniFormat, QSettings::UserScope, organizationName(), applicationName).fileName();
+        const LegacyDataMigration::Paths paths{
+            .oldIni = dailyIni,
+            .newIni = stableIni,
+            .marker = QFileInfo(stableIni).dir().filePath(QStringLiteral(".migrated-from-daily")),
+        };
+        const std::unique_ptr<SecretBackend> backend = createDefaultSecretBackend();
+        if (backend) {
+            (void) LegacyDataMigration::migrate(paths, *backend);
+        }
+    }
+#endif
+
     QSettings settings;
     qCDebug(QGCApplicationLog) << "Settings location" << settings.fileName()
                                << "Is writable?:" << settings.isWritable();
@@ -381,7 +407,9 @@ void QGCApplication::_initForNormalAppBoot()
     LinkManager::instance()->startAutoConnectedLinks();
 
 #ifndef QGC_DAILY_BUILD
-    QGCVersionCheck::instance()->start();
+    if (!UpdateRepository::suppressesVersionCheck(QStringLiteral(DHH_UPDATE_REPOSITORY))) {
+        QGCVersionCheck::instance()->start();
+    }
 #endif
 }
 

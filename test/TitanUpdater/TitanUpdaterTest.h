@@ -24,8 +24,15 @@ private slots:
     void _droppedAssetReportsItsReason();
     void _describeVersionIsOlderThanLaterTag();
 
-    // Development channel exists only when the build's update repository is the Titan one
+    // Development channel exists only when the build's update repository is the Titan or the DHH one
     void _developmentChannelAvailableFollowsRepository();
     void _storedDevelopmentChannelIsIgnoredWithoutDevelopmentChannel();
     void _setDevelopmentChannelIsRefusedWithoutDevelopmentChannel();
+    void _developmentChannelIsOfferedOnlyForTitanAndDhhRepositories_data();
+    void _developmentChannelIsOfferedOnlyForTitanAndDhhRepositories();
+
+    // QGCVersionCheck does not run in a build that has an update repository
+    void _versionCheckIsSuppressedForAnyUpdateRepository_data();
+    void _versionCheckIsSuppressedForAnyUpdateRepository();
+    void _versionCheckIsSuppressedForThisBuild();
 };

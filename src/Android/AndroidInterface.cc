@@ -13,6 +13,7 @@
 #include <QtCore/QStandardPaths>
 
 #include "AppSettings.h"
+#include "LegacyDataMigration.h"
 #include "QGCApplication.h"
 #include "QGCLoggingCategory.h"
 #include "SettingsFact.h"
@@ -85,7 +86,8 @@ static void jniStoragePermissionsResult(JNIEnv*, jobject, jboolean granted)
             const QString appName = QCoreApplication::applicationName();
             const QString currentSavePath = savePathFact->rawValue().toString();
             const QString internalBasePath = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
-            const QString internalSavePath = QDir(internalBasePath).filePath(appName);
+            const QString internalSavePath =
+                QDir(internalBasePath).filePath(LegacyDataMigration::savePathAppFolder(internalBasePath, appName));
 
             if (!currentSavePath.isEmpty() && (currentSavePath != internalSavePath)) {
                 return;
@@ -96,7 +98,8 @@ static void jniStoragePermissionsResult(JNIEnv*, jobject, jboolean granted)
                 return;
             }
 
-            const QString sdSavePath = QDir(sdCardRootPath).filePath(appName);
+            const QString sdSavePath =
+                QDir(sdCardRootPath).filePath(LegacyDataMigration::savePathAppFolder(sdCardRootPath, appName));
             if (currentSavePath != sdSavePath) {
                 qCDebug(AndroidInterfaceLog) << "Applying SD card save path after permission grant:" << sdSavePath;
                 savePathFact->setRawValue(sdSavePath);

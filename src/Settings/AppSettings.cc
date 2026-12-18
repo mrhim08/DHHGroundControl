@@ -10,6 +10,7 @@
 
 #ifdef Q_OS_ANDROID
 #include "AndroidInterface.h"
+#include "LegacyDataMigration.h"
 #endif
 
 #include <QtCore/QStandardPaths>
@@ -127,7 +128,8 @@ DECLARE_SETTINGGROUP(App, "")
         if (rootDirPath.isEmpty()) {
             rootDirPath = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
         }
-        savePathFact->setRawValue(QDir(rootDirPath).filePath(appName));
+        savePathFact->setRawValue(
+            QDir(rootDirPath).filePath(LegacyDataMigration::savePathAppFolder(rootDirPath, appName)));
     #endif
     savePathFact->setUserVisible(false);
 #else
@@ -150,14 +152,16 @@ DECLARE_SETTINGGROUP(App, "")
         Fact* const fact = savePath();
         if (value.toBool()) {
             const QString internalBasePath = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
-            fact->setRawValue(QDir(internalBasePath).filePath(appName));
+            fact->setRawValue(
+                QDir(internalBasePath).filePath(LegacyDataMigration::savePathAppFolder(internalBasePath, appName)));
         } else {
             // If permission is already granted this returns the SD card root and we set the path here.
             // If not, it returns empty and launches the system permission UI. The result comes back through
             // jniStoragePermissionsResult, which sets the SD card save path (or reverts this setting on denial).
             const QString sdRootPath = AndroidInterface::getSDCardPath();
             if (!sdRootPath.isEmpty() && QDir(sdRootPath).exists() && QFileInfo(sdRootPath).isWritable()) {
-                fact->setRawValue(QDir(sdRootPath).filePath(appName));
+                fact->setRawValue(
+                    QDir(sdRootPath).filePath(LegacyDataMigration::savePathAppFolder(sdRootPath, appName)));
             }
         }
     });

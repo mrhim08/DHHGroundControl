@@ -8,6 +8,7 @@
 
 #include "QGCVersionCheck.h"
 #include "TitanUpdater.h"
+#include "UpdateRepository.h"
 #include "qgc_version.h"
 
 // DHH_UPDATE_REPOSITORY is the build's update repository ("owner/name", a string literal), set by the
@@ -34,6 +35,14 @@ QByteArray releaseWithAsset(const QString& assetName, const QString& url, const 
 }
 
 const QString kTitanRepo = QStringLiteral("Titan-Dynamics/TitanGroundControl");
+const QString kDhhRepo = QStringLiteral("mrhim08/DHHGroundControl");
+
+/// The repositories that publish the rolling "dev" release
+bool publishesDevRelease(const QString& repository)
+{
+    return repository == kTitanRepo || repository == kDhhRepo;
+}
+
 const QString kSettingsGroup = QStringLiteral("TitanUpdater");
 const QString kChannelKey = QStringLiteral("channel");
 
@@ -355,7 +364,7 @@ void TitanUpdaterTest::_developmentChannelAvailableFollowsRepository()
     TitanUpdater updater;
     const QVariant available = updater.property("developmentChannelAvailable");
     QVERIFY2(available.isValid(), "TitanUpdater has no developmentChannelAvailable property");
-    QCOMPARE(available.toBool(), kRepo == kTitanRepo);
+    QCOMPARE(available.toBool(), publishesDevRelease(kRepo));
 }
 
 void TitanUpdaterTest::_storedDevelopmentChannelIsIgnoredWithoutDevelopmentChannel()
@@ -364,7 +373,8 @@ void TitanUpdaterTest::_storedDevelopmentChannelIsIgnoredWithoutDevelopmentChann
     ChannelSettingGuard::store(static_cast<int>(TitanUpdater::Development));
 
     TitanUpdater updater;
-    const TitanUpdater::Channel expected = (kRepo == kTitanRepo) ? TitanUpdater::Development : TitanUpdater::Stable;
+    const TitanUpdater::Channel expected =
+        publishesDevRelease(kRepo) ? TitanUpdater::Development : TitanUpdater::Stable;
     QCOMPARE(updater.channel(), expected);
 }
 
@@ -378,9 +388,56 @@ void TitanUpdaterTest::_setDevelopmentChannelIsRefusedWithoutDevelopmentChannel(
     QVERIFY(spy.isValid());
     updater.setChannel(TitanUpdater::Development);
 
-    const bool titanRepo = (kRepo == kTitanRepo);
-    QCOMPARE(updater.channel(), titanRepo ? TitanUpdater::Development : TitanUpdater::Stable);
-    QCOMPARE(spy.count(), titanRepo ? 1 : 0);
+    const bool devRepo = publishesDevRelease(kRepo);
+    QCOMPARE(updater.channel(), devRepo ? TitanUpdater::Development : TitanUpdater::Stable);
+    QCOMPARE(spy.count(), devRepo ? 1 : 0);
+}
+
+void TitanUpdaterTest::_developmentChannelIsOfferedOnlyForTitanAndDhhRepositories_data()
+{
+    QTest::addColumn<QString>("repository");
+    QTest::addColumn<bool>("expected");
+
+    QTest::newRow("Titan repository") << kTitanRepo << true;
+    QTest::newRow("DHH repository") << kDhhRepo << true;
+    QTest::newRow("another fork") << QStringLiteral("someone/TitanGroundControl") << false;
+    QTest::newRow("DHH name under another owner") << QStringLiteral("someone/DHHGroundControl") << false;
+    QTest::newRow("DHH repository with a suffix") << QStringLiteral("mrhim08/DHHGroundControl-fork") << false;
+    QTest::newRow("DHH repository with a prefix") << QStringLiteral("xmrhim08/DHHGroundControl") << false;
+    QTest::newRow("empty") << QString() << false;
+}
+
+void TitanUpdaterTest::_developmentChannelIsOfferedOnlyForTitanAndDhhRepositories()
+{
+    QFETCH(QString, repository);
+    QFETCH(bool, expected);
+
+    QCOMPARE(UpdateRepository::hasDevelopmentChannel(repository), expected);
+}
+
+void TitanUpdaterTest::_versionCheckIsSuppressedForAnyUpdateRepository_data()
+{
+    QTest::addColumn<QString>("repository");
+    QTest::addColumn<bool>("expected");
+
+    QTest::newRow("DHH repository") << kDhhRepo << true;
+    QTest::newRow("Titan repository") << kTitanRepo << true;
+    QTest::newRow("another fork") << QStringLiteral("someone/OtherGroundControl") << true;
+    QTest::newRow("no repository") << QString() << false;
+}
+
+void TitanUpdaterTest::_versionCheckIsSuppressedForAnyUpdateRepository()
+{
+    QFETCH(QString, repository);
+    QFETCH(bool, expected);
+
+    QCOMPARE(UpdateRepository::suppressesVersionCheck(repository), expected);
+}
+
+void TitanUpdaterTest::_versionCheckIsSuppressedForThisBuild()
+{
+    // This build has an update repository, so the version check must not run in it
+    QVERIFY(UpdateRepository::suppressesVersionCheck(kRepo));
 }
 
 UT_REGISTER_TEST(TitanUpdaterTest, TestLabel::Unit)

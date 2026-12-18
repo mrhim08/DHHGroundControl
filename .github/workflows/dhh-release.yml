@@ -237,7 +237,8 @@ jobs:
 
       - name: Configure
         run: |
-          EXTRA_ARGS="-DQGC_APP_NAME=DHHGroundControl -DQGC_ORG_NAME=DHHGroundControl -DDHH_AI_VEHICLE_COMMANDS=OFF -DDHH_UPDATE_REPOSITORY=mrhim08/DHHGroundControl -DQGC_ENABLE_GST_VIDEOSTREAMING=ON -DQGC_CPACK_GENERATOR=NSIS"
+          EXTRA_ARGS="-DQGC_APP_NAME=DHHGroundControl -DQGC_ORG_NAME=DHHGroundControl -DDHH_AI_VEHICLE_COMMANDS=OFF -DDHH_UPDATE_REPOSITORY=mrhim08/DHHGroundControl"
+          EXTRA_ARGS="${EXTRA_ARGS} -DQGC_STABLE_BUILD=ON -DQGC_ENABLE_GST_VIDEOSTREAMING=ON -DQGC_CPACK_GENERATOR=NSIS"
           EXTRA_ARGS="${EXTRA_ARGS} -DPython3_EXECUTABLE=${GITHUB_WORKSPACE}/tools/.venv/Scripts/python.exe"
           mkdir -p "${BUILD_DIR}"
           python3 "${GITHUB_WORKSPACE}/.github/scripts/cmake_helper.py" configure \
@@ -260,6 +261,7 @@ jobs:
             'QGC_APP_NAME'            = 'DHHGroundControl'
             'QGC_ORG_NAME'            = 'DHHGroundControl'
             'DHH_UPDATE_REPOSITORY'   = 'mrhim08/DHHGroundControl'
+            'QGC_STABLE_BUILD'        = 'ON'
           }
           $bad = $false
           foreach ($key in $expect.Keys) {
@@ -269,12 +271,6 @@ jobs:
               Write-Host "::error::$key is '$actual', expected '$($expect[$key])'"
               $bad = $true
             }
-          }
-          $stable = Get-CacheValue 'QGC_STABLE_BUILD'
-          Write-Host "QGC_STABLE_BUILD=$stable"
-          if ($stable -match '^(ON|TRUE|YES|Y|1)$') {
-            Write-Host "::error::QGC_STABLE_BUILD is '$stable'; DHH releases are Daily builds"
-            $bad = $true
           }
           if ($bad) { exit 1 }
 
@@ -510,7 +506,7 @@ jobs:
           EXTRA_ARGS="${EXTRA_ARGS} -DQT_HOST_PATH=${HOST_QT_ROOT}"
           EXTRA_ARGS="${EXTRA_ARGS} -DQT_ANDROID_SIGN_APK=ON"
           EXTRA_ARGS="${EXTRA_ARGS} -DQGC_APP_NAME=DHHGroundControl -DQGC_ORG_NAME=DHHGroundControl"
-          EXTRA_ARGS="${EXTRA_ARGS} -DDHH_AI_VEHICLE_COMMANDS=OFF -DDHH_UPDATE_REPOSITORY=mrhim08/DHHGroundControl"
+          EXTRA_ARGS="${EXTRA_ARGS} -DDHH_AI_VEHICLE_COMMANDS=OFF -DDHH_UPDATE_REPOSITORY=mrhim08/DHHGroundControl -DQGC_STABLE_BUILD=ON"
           EXTRA_ARGS="${EXTRA_ARGS} -DQGC_ANDROID_PACKAGE_NAME=${ANDROID_PACKAGE_NAME}"
           EXTRA_ARGS="${EXTRA_ARGS} -DPython3_EXECUTABLE=${GITHUB_WORKSPACE}/tools/.venv/Scripts/python.exe"
           mkdir -p "${BUILD_DIR}"
@@ -535,6 +531,7 @@ jobs:
             'QGC_ORG_NAME'             = 'DHHGroundControl'
             'DHH_UPDATE_REPOSITORY'    = 'mrhim08/DHHGroundControl'
             'QGC_ANDROID_PACKAGE_NAME' = $env:ANDROID_PACKAGE_NAME
+            'QGC_STABLE_BUILD'         = 'ON'
           }
           $bad = $false
           foreach ($key in $expect.Keys) {
@@ -544,12 +541,6 @@ jobs:
               Write-Host "::error::$key is '$actual', expected '$($expect[$key])'"
               $bad = $true
             }
-          }
-          $stable = Get-CacheValue 'QGC_STABLE_BUILD'
-          Write-Host "QGC_STABLE_BUILD=$stable"
-          if ($stable -match '^(ON|TRUE|YES|Y|1)$') {
-            Write-Host "::error::QGC_STABLE_BUILD is '$stable'; DHH releases are Daily builds"
-            $bad = $true
           }
           if ($bad) { exit 1 }
 

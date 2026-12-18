@@ -24,7 +24,10 @@ private slots:
     void _unavailableBackendIsPendingWithoutWriteAttempt();
     void _absentOrEmptySettingsValueIsNotNeeded_data();
     void _absentOrEmptySettingsValueIsNotNeeded();
-    void _settingsValueWinsOverDifferentBackendValue();
+    void _existingBackendValueIsKeptAndSettingsCopyRemoved_data();
+    void _existingBackendValueIsKeptAndSettingsCopyRemoved();
+    void _existingBackendValueWithFailedSettingsRemovalIsPendingAndUntouched();
+    void _unreadableBackendIsPendingWithoutWriteAttempt();
     void _plainBackendKeepsKey();
     void _otherKeysInGroupAreUntouched();
     void _unusualValuesRoundTripExactly_data();

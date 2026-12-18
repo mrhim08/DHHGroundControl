@@ -2,8 +2,10 @@
 #include "QGCLoggingCategory.h"
 #include "SettingsManager.h"
 #include "AppSettings.h"
+#include "LegacyDataMigration.h"
 
 #include <QtCore/QDir>
+#include <QtCore/QFileInfo>
 
 #ifdef Q_OS_ANDROID
 #include <QtCore/QPointer>
@@ -131,7 +133,9 @@ QString QGCFileDialogController::fullFolderPathToShortMobilePath(const QString &
     const QString defaultSavePath = SettingsManager::instance()->appSettings()->savePath()->rawValueString();
     if (fullFolderPath.startsWith(defaultSavePath)) {
         const int lastDirSepIndex = fullFolderPath.lastIndexOf(QStringLiteral("/"));
-        return (QCoreApplication::applicationName() + QStringLiteral("/") + fullFolderPath.right(fullFolderPath.length() - lastDirSepIndex));
+        const QString appFolder = LegacyDataMigration::savePathAppFolder(QFileInfo(defaultSavePath).path(),
+                                                                         QCoreApplication::applicationName());
+        return (appFolder + QStringLiteral("/") + fullFolderPath.right(fullFolderPath.length() - lastDirSepIndex));
     }
 #else
     qCWarning(QGCFileDialogControllerLog) << Q_FUNC_INFO << "should only be used in mobile builds";
