@@ -126,8 +126,9 @@ QGCApplication::QGCApplication(int& argc, char* argv[], const QGCCommandLinePars
             .marker = QFileInfo(stableIni).dir().filePath(QStringLiteral(".migrated-from-daily")),
         };
         const std::unique_ptr<SecretBackend> backend = createDefaultSecretBackend();
-        if (backend) {
-            (void) LegacyDataMigration::migrate(paths, *backend);
+        if (backend && (LegacyDataMigration::migrate(paths, *backend) == LegacyDataMigration::Result::Failed)) {
+            // No paths: they hold the OS account name, and this log often goes out with bug reports
+            qCWarning(QGCApplicationLog) << "Could not copy the Daily build's settings, will retry at the next start";
         }
     }
 #endif

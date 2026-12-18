@@ -133,8 +133,8 @@ QString QGCFileDialogController::fullFolderPathToShortMobilePath(const QString &
     const QString defaultSavePath = SettingsManager::instance()->appSettings()->savePath()->rawValueString();
     if (fullFolderPath.startsWith(defaultSavePath)) {
         const int lastDirSepIndex = fullFolderPath.lastIndexOf(QStringLiteral("/"));
-        const QString appFolder = LegacyDataMigration::savePathAppFolder(QFileInfo(defaultSavePath).path(),
-                                                                         QCoreApplication::applicationName());
+        const QString appFolder = LegacyDataMigration::savePathAppFolder(
+            LegacyDataMigration::savePathRoot(defaultSavePath), QCoreApplication::applicationName());
         return (appFolder + QStringLiteral("/") + fullFolderPath.right(fullFolderPath.length() - lastDirSepIndex));
     }
 #else

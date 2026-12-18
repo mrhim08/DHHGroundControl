@@ -22,10 +22,10 @@ private slots:
     void _markerNotWrittenWhenRenameFails();
     void _noAiKeysAndUnavailableStoreStillMigrates();
     void _settingsFileBackendCopiesIniAndWritesNothingToBackend();
-    void _pendingLeavesStrayNewIniInPlace();
+    void _pendingKeepsStrayNewIniAsPreMigration();
     void _noKeyValueInLogs();
     void _markerWithoutOldIni();
-    void _secondRunPendingRetriesOnlyFailedKey();
+    void _partialKeyMoveKeepsOnlyTheUnmovedKeyInNewIni();
     void _secondRunChangesNothing();
     void _existingMarkerBlocksMigration();
     void _missingDestinationDirectoryFailsWithoutMarkerAndNextRunRecovers();
@@ -34,8 +34,12 @@ private slots:
     void _strayNewIniIsKeptAsPreMigration();
     void _keyAlreadyInStoreIsNotOverwritten_data();
     void _keyAlreadyInStoreIsNotOverwritten();
-    void _unusableStoreCopiesNothingAndNextRunRecovers_data();
-    void _unusableStoreCopiesNothingAndNextRunRecovers();
+    void _unusableStoreStillCopiesIniAndMovesKeysOutOfOldIni_data();
+    void _unusableStoreStillCopiesIniAndMovesKeysOutOfOldIni();
+    void _pendingKeysStayInOldIniWhenCopyFails();
+    void _failedMarkerWriteKeepsPendingKeysInOldIni();
+    void _unstrippableOldIniStillMigratesAndLogs();
+    void _pendingKeyInNewIniIsPickedUpByAISecretsOnALaterStart();
     void _noOldIniDoesNothing_data();
     void _noOldIniDoesNothing();
     void _noOldIniCreatesMissingMarkerDirectory();
@@ -44,6 +48,12 @@ private slots:
 
     void _savePathFolderPrefersExistingDailyDirectory_data();
     void _savePathFolderPrefersExistingDailyDirectory();
+
+    void _mapCacheDirSharesDailyCacheWhenItExists_data();
+    void _mapCacheDirSharesDailyCacheWhenItExists();
+
+    void _savePathRootIsTheParentFolder_data();
+    void _savePathRootIsTheParentFolder();
 
 private:
     /// Daily INI with plain settings, and the two AI keys when \a withAiKeys

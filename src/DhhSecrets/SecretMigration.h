@@ -21,7 +21,7 @@ enum class MigrationState
 /// - the backend already holds a value: it is never written over; remove the settings key, sync(), Done
 /// - the backend cannot be read: Pending, nothing written, settings untouched
 /// - otherwise write to the backend and read it back; equal: remove the settings key, sync(), Done
-/// - write error or read-back mismatch: Pending, settings untouched
+/// - write error or read-back mismatch: Pending, settings untouched; after a mismatch the written value is removed
 /// - the settings key cannot be removed from the file: Pending
 /// A secret value is never logged.
 MigrationState migrateSecretFromSettings(QSettings& settings, const QString& group, const QString& name,

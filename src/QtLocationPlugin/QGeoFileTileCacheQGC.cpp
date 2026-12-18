@@ -1,5 +1,6 @@
 #include "QGeoFileTileCacheQGC.h"
 
+#include <QtCore/QCoreApplication>
 #include <QtCore/QDir>
 #include <QtCore/QLoggingCategory>
 #include <QtCore/QStandardPaths>
@@ -7,6 +8,7 @@
 #include "AppSettings.h"
 #include "MapsSettings.h"
 #include "AppMessages.h"
+#include "Platform/LegacyDataMigration.h"
 #include "QGCCacheTile.h"
 #include "QGCFileHelper.h"
 #include "QGCLoggingCategory.h"
@@ -185,6 +187,8 @@ void QGeoFileTileCacheQGC::_initCache()
     QString cacheDir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
     cacheDir += QStringLiteral("/QGCMapCache");
 #endif
+    // The Stable build uses the Daily build's cache in place (offline sets included) rather than copying it
+    cacheDir = LegacyDataMigration::mapCacheDir(cacheDir, QCoreApplication::applicationName());
     if (!QGCFileHelper::ensureDirectoryExists(cacheDir)) {
         qCWarning(QGeoFileTileCacheQGCLog) << "Could not create mapping disk cache directory:" << cacheDir;
 

@@ -19,19 +19,35 @@ namespace LegacyDataMigration {
 
 namespace {
 
-/// Moves both AI keys from \a oldIni into \a backend. False when either key is still only in the INI.
-bool moveAiKeys(const QString& oldIni, SecretBackend& backend)
+QString aiSettingsKey(const QString& name)
+{
+    return QString::fromLatin1(AISettings::settingsGroup) + QLatin1Char('/') + name;
+}
+
+/// Moves both AI keys from \a oldIni into \a backend. Returns the names still only in the INI.
+QStringList moveAiKeys(const QString& oldIni, SecretBackend& backend)
 {
     QSettings settings(oldIni, QSettings::IniFormat);
     const QString group = QString::fromLatin1(AISettings::settingsGroup);
-    bool moved = true;
+    QStringList pending;
     for (const QLatin1StringView name : {AISecrets::CLAUDE_API_KEY, AISecrets::GROQ_API_KEY}) {
         if (migrateSecretFromSettings(settings, group, QString(name), backend) == MigrationState::Pending) {
-            qCDebug(LegacyDataMigrationLog) << name << "could not be moved to the secret store";
-            moved = false;
+            qCDebug(LegacyDataMigrationLog) << name << "could not be moved to the secret store, it goes with the copy";
+            pending.append(QString(name));
         }
     }
-    return moved;
+    return pending;
+}
+
+/// Removes \a names from \a oldIni once the copy holds them, so the keys are moved and never doubled
+bool removeKeysFromOldIni(const QString& oldIni, const QStringList& names)
+{
+    QSettings settings(oldIni, QSettings::IniFormat);
+    for (const QString& name : names) {
+        settings.remove(aiSettingsKey(name));
+    }
+    settings.sync();
+    return settings.status() == QSettings::NoError;
 }
 
 /// Empty when the file cannot be read
@@ -97,10 +113,11 @@ bool copyIni(const QString& oldIni, const QString& newIni)
         verified = !sourceHash.isEmpty() && (sourceHash == sha256(tmp));
     }
     if (verified) {
+        // The hash already proves the bytes equal. Key counts are not compared with a QSettings view of oldIni: Qt
+        // shares one in-memory state per path, and a failed write to a read-only oldIni earlier in this process
+        // (removing a key, for instance) stays in that view, so it would not match the file.
         const QSettings copy(tmp, QSettings::IniFormat);
-        const QSettings original(oldIni, QSettings::IniFormat);
-        verified = (copy.status() == QSettings::NoError) && (original.status() == QSettings::NoError) &&
-                   (copy.allKeys().size() == original.allKeys().size());
+        verified = (copy.status() == QSettings::NoError);
     }
     if (!verified) {
         qCDebug(LegacyDataMigrationLog) << "Could not write or verify the copy" << tmp;
@@ -133,10 +150,8 @@ Result migrate(const Paths& paths, SecretBackend& backend)
         return Result::NothingToMigrate;
     }
 
-    // A key still in plaintext must not be copied: the copy would be a second plaintext key
-    if (!moveAiKeys(paths.oldIni, backend)) {
-        return Result::KeyStorePending;
-    }
+    // A key the store cannot take travels in the copy, where the Stable build's AISecrets retries it at each start
+    const QStringList pendingKeys = moveAiKeys(paths.oldIni, backend);
 
     if (QFileInfo::exists(paths.newIni) && !keepStrayNewIni(paths.newIni)) {
         return Result::Failed;
@@ -144,9 +159,15 @@ Result migrate(const Paths& paths, SecretBackend& backend)
     if (!copyIni(paths.oldIni, paths.newIni)) {
         return Result::Failed;
     }
+    // Marker before the key removal: without a marker the next run replaces the new INI with a fresh copy of the old
+    // one, so the old one must still hold the keys. A crash between the two leaves the keys in both INIs.
     if (!writeBytes(paths.marker, QByteArray())) {
         qCDebug(LegacyDataMigrationLog) << "Could not write the marker" << paths.marker;
         return Result::Failed;
+    }
+    if (!pendingKeys.isEmpty() && !removeKeysFromOldIni(paths.oldIni, pendingKeys)) {
+        qCDebug(LegacyDataMigrationLog) << "The AI keys copied to the new settings file could not be removed from"
+                                        << paths.oldIni << ", it still holds them in plain text";
     }
 
     qCDebug(LegacyDataMigrationLog) << "Copied" << paths.oldIni << "to" << paths.newIni;
@@ -157,6 +178,42 @@ QString savePathAppFolder(const QString& rootDir, const QString& appName)
 {
     const QString dailyName = appName + QStringLiteral(" Daily");
     return QFileInfo(QDir(rootDir).filePath(dailyName)).isDir() ? dailyName : appName;
+}
+
+QString mapCacheDir(const QString& cacheDir, const QString& appName)
+{
+    const QString dailySuffix = QStringLiteral(" Daily");
+    if (appName.isEmpty() || appName.endsWith(dailySuffix)) {
+        return cacheDir;
+    }
+
+    const auto isSeparator = [](QChar c) { return (c == QLatin1Char('/')) || (c == QLatin1Char('\\')); };
+    qsizetype end = cacheDir.size();
+    while (end >= 0) {
+        qsizetype start = end;
+        while ((start > 0) && !isSeparator(cacheDir.at(start - 1))) {
+            --start;
+        }
+        if (QStringView(cacheDir).sliced(start, end - start) == appName) {
+            const QString dailyDir = cacheDir.left(end) + dailySuffix + cacheDir.mid(end);
+            return QFileInfo(dailyDir).isDir() ? dailyDir : cacheDir;
+        }
+        end = start - 1;
+    }
+    return cacheDir;
+}
+
+QString savePathRoot(const QString& savePath)
+{
+    QString path = QDir::fromNativeSeparators(savePath);
+    // "/" and a drive root such as "C:/" keep their slash: they are their own parent
+    const auto isRoot = [](const QString& p) {
+        return (p.size() == 1) || ((p.size() == 3) && (p.at(1) == QLatin1Char(':')));
+    };
+    while (path.endsWith(QLatin1Char('/')) && !isRoot(path)) {
+        path.chop(1);
+    }
+    return QFileInfo(path).path();
 }
 
 }  // namespace LegacyDataMigration
