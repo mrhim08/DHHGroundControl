@@ -6,6 +6,22 @@
 
 QGC_LOGGING_CATEGORY(SecretMigrationLog, "DhhSecrets.SecretMigration")
 
+namespace {
+MigrationState removeSettingsCopy(QSettings& settings, const QString& settingsKey, const QString& name,
+                                  const SecretBackend& backend)
+{
+    settings.remove(settingsKey);
+    settings.sync();
+    if (settings.status() != QSettings::NoError || settings.contains(settingsKey)) {
+        qCDebug(SecretMigrationLog) << "Could not remove" << name << "from the settings file";
+        return MigrationState::Pending;
+    }
+
+    qCDebug(SecretMigrationLog) << name << "is now only in" << backend.kind();
+    return MigrationState::Done;
+}
+}  // namespace
+
 MigrationState migrateSecretFromSettings(QSettings& settings, const QString& group, const QString& name,
                                          SecretBackend& backend)
 {
@@ -25,6 +41,18 @@ MigrationState migrateSecretFromSettings(QSettings& settings, const QString& gro
         return MigrationState::Pending;
     }
 
+    // A value already in the backend is newer than the settings copy (another build may have moved or set it), so it
+    // is kept and the settings copy is dropped. When the backend cannot be read, nothing may be written over it.
+    QString stored;
+    const SecretResult existing = backend.read(name, stored);
+    if (existing == SecretResult::Ok && !stored.isEmpty()) {
+        return removeSettingsCopy(settings, settingsKey, name, backend);
+    }
+    if (existing != SecretResult::Ok && existing != SecretResult::NotFound) {
+        qCDebug(SecretMigrationLog) << "Could not read" << name << "from" << backend.kind() << "before moving it";
+        return MigrationState::Pending;
+    }
+
     if (backend.write(name, value) != SecretResult::Ok) {
         qCDebug(SecretMigrationLog) << "Could not write" << name << "to" << backend.kind();
         return MigrationState::Pending;
@@ -36,13 +64,5 @@ MigrationState migrateSecretFromSettings(QSettings& settings, const QString& gro
         return MigrationState::Pending;
     }
 
-    settings.remove(settingsKey);
-    settings.sync();
-    if (settings.status() != QSettings::NoError || settings.contains(settingsKey)) {
-        qCDebug(SecretMigrationLog) << "Could not remove" << name << "from the settings file";
-        return MigrationState::Pending;
-    }
-
-    qCDebug(SecretMigrationLog) << "Moved" << name << "to" << backend.kind();
-    return MigrationState::Done;
+    return removeSettingsCopy(settings, settingsKey, name, backend);
 }

@@ -145,17 +145,60 @@ void SecretMigrationTest::_absentOrEmptySettingsValueIsNotNeeded()
     QVERIFY(backend.values.isEmpty());
 }
 
-void SecretMigrationTest::_settingsValueWinsOverDifferentBackendValue()
+void SecretMigrationTest::_existingBackendValueIsKeptAndSettingsCopyRemoved_data()
 {
+    QTest::addColumn<QString>("backendValue");
+
+    QTest::newRow("different value") << QStringLiteral("test-newer-value");
+    QTest::newRow("same value") << kValue;
+}
+
+void SecretMigrationTest::_existingBackendValueIsKeptAndSettingsCopyRemoved()
+{
+    // The store already has a value: the settings copy is the older one, so it is dropped and never written over it
+    QFETCH(QString, backendValue);
     _settings->setValue(kKey, kValue);
     _settings->sync();
     FakeSecretBackend backend;
-    backend.values.insert(kName, QStringLiteral("test-old-value"));
+    backend.values.insert(kName, backendValue);
 
     QCOMPARE(migrateSecretFromSettings(*_settings, kGroup, kName, backend), MigrationState::Done);
 
-    QCOMPARE(backend.values.value(kName), kValue);
+    QCOMPARE(backend.writeCalls, 0);
+    QCOMPARE(backend.values.value(kName), backendValue);
+    QVERIFY(!_settings->contains(kKey));
     QVERIFY(!onDiskContains(_iniPath, kKey));
+}
+
+void SecretMigrationTest::_existingBackendValueWithFailedSettingsRemovalIsPendingAndUntouched()
+{
+    _settings->setValue(kKey, kValue);
+    _settings->sync();
+    QVERIFY(QFile::setPermissions(_iniPath, QFileDevice::ReadUser));
+    FakeSecretBackend backend;
+    const QString backendValue = QStringLiteral("test-newer-value");
+    backend.values.insert(kName, backendValue);
+
+    QCOMPARE(migrateSecretFromSettings(*_settings, kGroup, kName, backend), MigrationState::Pending);
+
+    QCOMPARE(backend.writeCalls, 0);
+    QCOMPARE(backend.values.value(kName), backendValue);
+}
+
+void SecretMigrationTest::_unreadableBackendIsPendingWithoutWriteAttempt()
+{
+    // Whether the store already has a value cannot be told, so nothing may be written over it
+    _settings->setValue(kKey, kValue);
+    _settings->sync();
+    FakeSecretBackend backend;
+    backend.values.insert(kName, QStringLiteral("test-newer-value"));
+    backend.failRead = true;
+
+    QCOMPARE(migrateSecretFromSettings(*_settings, kGroup, kName, backend), MigrationState::Pending);
+
+    QCOMPARE(backend.writeCalls, 0);
+    QCOMPARE(_settings->value(kKey).toString(), kValue);
+    QCOMPARE(_iniValue(kName), kValue);
 }
 
 void SecretMigrationTest::_plainBackendKeepsKey()
