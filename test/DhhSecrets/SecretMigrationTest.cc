@@ -93,6 +93,7 @@ void SecretMigrationTest::_corruptedReadBackIsPendingAndKeepsSettingsValue()
 
     QCOMPARE(_settings->value(kKey).toString(), kValue);
     QCOMPARE(_iniValue(kName), kValue);
+    QVERIFY2(!backend.values.contains(kName), "the value written for the failed read-back was left in the store");
 }
 
 void SecretMigrationTest::_failedReadBackIsPendingAndKeepsSettingsValue()

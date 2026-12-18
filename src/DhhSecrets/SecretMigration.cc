@@ -61,6 +61,9 @@ MigrationState migrateSecretFromSettings(QSettings& settings, const QString& gro
     QString readBack;
     if (backend.read(name, readBack) != SecretResult::Ok || readBack != value) {
         qCDebug(SecretMigrationLog) << "Read-back of" << name << "from" << backend.kind() << "failed or differs";
+        // The backend was empty for this name before the write: put it back, or the next attempt would take the
+        // unverified value as the newer one and drop the settings copy
+        (void) backend.remove(name);
         return MigrationState::Pending;
     }
 

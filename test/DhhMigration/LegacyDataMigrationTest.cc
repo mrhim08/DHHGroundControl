@@ -2,11 +2,13 @@
 
 #include <QtCore/QDir>
 #include <QtCore/QFile>
+#include <QtCore/QFileInfo>
 #include <QtCore/QLoggingCategory>
 #include <QtCore/QScopeGuard>
 #include <QtCore/QSet>
 #include <QtCore/QSettings>
 
+#include "AISecrets.h"
 #include "FakeSecretBackend.h"
 #include "QGCLoggingCategoryManager.h"
 
@@ -90,6 +92,89 @@ QStringList allSettings(const QString& path)
     }
     out.sort();
     return out;
+}
+
+/// Number of AI key lines ("claudeApiKey=", "groqApiKey=") in the INI text on disk
+int countKeyLines(const QString& path)
+{
+    return int(hasKeyLine(path, kClaudeName)) + int(hasKeyLine(path, kGroqName));
+}
+
+/// Settings of \a path without the AI key lines, as "key=value", sorted
+QStringList allSettingsWithoutKeys(const QString& path)
+{
+    QStringList out = allSettings(path);
+    out.removeAll(QStringLiteral("AI/") + kClaudeName + QLatin1Char('=') + kClaudeValue);
+    out.removeAll(QStringLiteral("AI/") + kGroqName + QLatin1Char('=') + kGroqValue);
+    return out;
+}
+
+/// Collects every log line while alive, with the module's own categories switched on (they log with qCDebug, off by
+/// default). The project's category filter decides, so it is driven through its manager and put back afterwards.
+class LogCapture
+{
+public:
+    LogCapture()
+    {
+        g_logLines.clear();
+        QGCLoggingCategoryManager* manager = QGCLoggingCategoryManager::instance();
+        for (const QString& category : categories()) {
+            _wasEnabled.append(manager->isCategoryEnabled(category));
+            manager->setCategoryEnabled(category, true);
+        }
+        _previous = qInstallMessageHandler(collectingHandler);
+    }
+
+    ~LogCapture() { stop(); }
+
+    /// Lines since the last take(), oldest first
+    QStringList take()
+    {
+        const QStringList out = g_logLines;
+        g_logLines.clear();
+        return out;
+    }
+
+    void stop()
+    {
+        if (!_active) {
+            return;
+        }
+        _active = false;
+        qInstallMessageHandler(_previous);
+        QGCLoggingCategoryManager* manager = QGCLoggingCategoryManager::instance();
+        const QStringList names = categories();
+        for (qsizetype i = 0; i < names.size(); ++i) {
+            manager->setCategoryEnabled(names.at(i), _wasEnabled.at(i));
+        }
+    }
+
+private:
+    static QStringList categories()
+    {
+        return {QStringLiteral("Utilities.LegacyDataMigration"), QStringLiteral("DhhSecrets.SecretMigration")};
+    }
+
+    QtMessageHandler _previous = nullptr;
+    QList<bool> _wasEnabled;
+    bool _active = true;
+};
+
+/// Creates the directories and files (paths relative to \a root); false when any step fails
+bool makeTree(const QString& root, const QStringList& dirs, const QStringList& files)
+{
+    for (const QString& dir : dirs) {
+        if (!QDir().mkpath(root + QLatin1Char('/') + dir)) {
+            return false;
+        }
+    }
+    for (const QString& file : files) {
+        const QString path = root + QLatin1Char('/') + file;
+        if (!QDir().mkpath(QFileInfo(path).path()) || !writeBytes(path, QByteArray("x"))) {
+            return false;
+        }
+    }
+    return true;
 }
 }  // namespace
 
@@ -239,19 +324,24 @@ void LegacyDataMigrationTest::_settingsFileBackendCopiesIniAndWritesNothingToBac
     QVERIFY(QFile::exists(_paths.marker));
 }
 
-void LegacyDataMigrationTest::_pendingLeavesStrayNewIniInPlace()
+void LegacyDataMigrationTest::_pendingKeepsStrayNewIniAsPreMigration()
 {
+    // Was _pendingLeavesStrayNewIniInPlace (the pending run touched nothing). Now the pending run copies, so the
+    // rule "a new INI without a marker is kept as .pre-migration" applies here too.
     _seedOldIni(true);
+    const QByteArray oldBefore = readBytes(_paths.oldIni);
     const QByteArray stray("[General]\nstray=1\n");
     QVERIFY(writeBytes(_paths.newIni, stray));
     FakeSecretBackend backend;
     backend.failWrite = true;
 
-    QCOMPARE(resultName(_migrate(backend)), QStringLiteral("KeyStorePending"));
+    QCOMPARE(resultName(_migrate(backend)), QStringLiteral("Migrated"));
 
-    QCOMPARE(readBytes(_paths.newIni), stray);
-    QVERIFY(!QFile::exists(_paths.newIni + QStringLiteral(".pre-migration")));
-    QVERIFY(!QFile::exists(_paths.marker));
+    QVERIFY2(QFile::exists(_paths.newIni + QStringLiteral(".pre-migration")), "the stray new INI was not kept");
+    QCOMPARE(readBytes(_paths.newIni + QStringLiteral(".pre-migration")), stray);
+    QCOMPARE(readBytes(_paths.newIni), oldBefore);
+    QVERIFY(QFile::exists(_paths.marker));
+    QCOMPARE(countKeyLines(_paths.oldIni), 0);
 }
 
 void LegacyDataMigrationTest::_noKeyValueInLogs()
@@ -279,10 +369,16 @@ void LegacyDataMigrationTest::_noKeyValueInLogs()
     FakeSecretBackend pendingBackend;
     pendingBackend.failWrite = true;
     const Result pending = _migrate(pendingBackend);
+    QCOMPARE(resultName(pending), QStringLiteral("Migrated"));
+    // The pending run now finishes the migration (it used to stop and be retried), so the second scenario starts
+    // from a clean slate: the keys back in the old INI, no new INI, no marker
+    QVERIFY(QFile::remove(_paths.newIni));
+    QVERIFY(QFile::remove(_paths.marker));
+    _seedOldIni(true);
     FakeSecretBackend okBackend;
     const Result migrated = _migrate(okBackend);
 
-    QCOMPARE(resultName(pending), QStringLiteral("KeyStorePending"));
+    QCOMPARE(resultName(pending), QStringLiteral("Migrated"));
     QCOMPARE(resultName(migrated), QStringLiteral("Migrated"));
     QVERIFY2(!g_logLines.isEmpty(), "no log line was captured, so the check below proves nothing");
     for (const QString& line : std::as_const(g_logLines)) {
@@ -308,23 +404,31 @@ void LegacyDataMigrationTest::_markerWithoutOldIni()
     QCOMPARE(backend.totalCalls(), 0);
 }
 
-void LegacyDataMigrationTest::_secondRunPendingRetriesOnlyFailedKey()
+void LegacyDataMigrationTest::_partialKeyMoveKeepsOnlyTheUnmovedKeyInNewIni()
 {
+    // Was _secondRunPendingRetriesOnlyFailedKey. The retry is no longer migrate()'s job: the key that could not be
+    // moved travels in the new INI (AISecrets of the Stable build retries it) and the second run does nothing.
     _seedOldIni(true);
+    const QStringList before = allSettings(_paths.oldIni);
     FakeSecretBackend backend;
     backend.failWriteFor(kGroqName);
 
-    QCOMPARE(resultName(_migrate(backend)), QStringLiteral("KeyStorePending"));
+    QCOMPARE(resultName(_migrate(backend)), QStringLiteral("Migrated"));
+
     QCOMPARE(backend.values.value(kClaudeName), kClaudeValue);
     QVERIFY(!backend.values.contains(kGroqName));
+    QVERIFY2(!hasKeyLine(_paths.newIni, kClaudeName), "a key that is in the store is also in the new INI");
+    QVERIFY2(hasKeyLine(_paths.newIni, kGroqName), "the unmoved Groq key was lost");
+    QStringList expectedNew = before;
+    expectedNew.removeAll(QStringLiteral("AI/") + kClaudeName + QLatin1Char('=') + kClaudeValue);
+    QCOMPARE(allSettings(_paths.newIni), expectedNew);
+    QCOMPARE(countKeyLines(_paths.oldIni), 0);
+    QVERIFY(QFile::exists(_paths.marker));
 
     backend.failWriteNames.clear();
     backend.resetCounters();
-
-    QCOMPARE(resultName(_migrate(backend)), QStringLiteral("Migrated"));
-    QCOMPARE(backend.writtenNames, QStringList{kGroqName});
-    QCOMPARE(backend.values.value(kGroqName), kGroqValue);
-    QVERIFY(QFile::exists(_paths.marker));
+    QCOMPARE(resultName(_migrate(backend)), QStringLiteral("AlreadyMigrated"));
+    QCOMPARE(backend.totalCalls(), 0);
 }
 
 void LegacyDataMigrationTest::_secondRunChangesNothing()
@@ -474,8 +578,9 @@ void LegacyDataMigrationTest::_keyAlreadyInStoreIsNotOverwritten()
     QVERIFY(QFile::exists(_paths.marker));
 }
 
-void LegacyDataMigrationTest::_unusableStoreCopiesNothingAndNextRunRecovers_data()
+void LegacyDataMigrationTest::_unusableStoreStillCopiesIniAndMovesKeysOutOfOldIni_data()
 {
+    // Was _unusableStoreCopiesNothingAndNextRunRecovers_data: same five rows
     QTest::addColumn<QString>("fault");
 
     QTest::newRow("store unavailable") << QStringLiteral("unavailable");
@@ -485,11 +590,15 @@ void LegacyDataMigrationTest::_unusableStoreCopiesNothingAndNextRunRecovers_data
     QTest::newRow("write fails for Claude only") << QStringLiteral("failWriteClaude");
 }
 
-void LegacyDataMigrationTest::_unusableStoreCopiesNothingAndNextRunRecovers()
+void LegacyDataMigrationTest::_unusableStoreStillCopiesIniAndMovesKeysOutOfOldIni()
 {
+    // Was _unusableStoreCopiesNothingAndNextRunRecovers (no copy, KeyStorePending, retry next start). Now the INI is
+    // copied with the keys that could not be stored, those lines leave the old INI (moved, not doubled), and the
+    // marker is written; the Stable build's AISecrets retries the keys from the new INI.
     QFETCH(QString, fault);
 
     _seedOldIni(true);
+    const QStringList before = allSettings(_paths.oldIni);
     FakeSecretBackend backend;
     backend.unavailable = (fault == QLatin1String("unavailable"));
     backend.failWrite = (fault == QLatin1String("failWrite"));
@@ -499,26 +608,189 @@ void LegacyDataMigrationTest::_unusableStoreCopiesNothingAndNextRunRecovers()
         backend.failWriteFor(kClaudeName);
     }
 
-    QCOMPARE(resultName(_migrate(backend)), QStringLiteral("KeyStorePending"));
-
-    QVERIFY2(!QFile::exists(_paths.newIni), "the INI was copied although a key is still in plaintext");
-    QVERIFY2(!QFile::exists(_paths.marker), "marker written although the keys are not in the store");
-    QVERIFY2(hasKeyLine(_paths.oldIni, kClaudeName), "the Claude key line was lost from the old INI");
-
-    backend.unavailable = false;
-    backend.failWrite = false;
-    backend.failRead = false;
-    backend.corruptReadBack = false;
-    backend.failWriteNames.clear();
-
     QCOMPARE(resultName(_migrate(backend)), QStringLiteral("Migrated"));
-    QCOMPARE(backend.values.value(kClaudeName), kClaudeValue);
-    QCOMPARE(backend.values.value(kGroqName), kGroqValue);
-    const QByteArray newBytes = readBytes(_paths.newIni);
-    QVERIFY(!newBytes.isEmpty());
-    QVERIFY2(!newBytes.contains(kClaudeValue.toUtf8()), "new INI holds the plaintext Claude key");
-    QVERIFY2(!newBytes.contains(kGroqValue.toUtf8()), "new INI holds the plaintext Groq key");
+
+    QVERIFY2(QFile::exists(_paths.newIni), "the INI was not copied");
+    QVERIFY2(QFile::exists(_paths.marker), "no marker after the copy");
+
+    // The Claude key never reaches the store in any row; the Groq key does only when just Claude's write failed
+    const bool groqStored = (fault == QLatin1String("failWriteClaude"));
+    QVERIFY2(hasKeyLine(_paths.newIni, kClaudeName), "the Claude key was not carried over in the new INI");
+    QCOMPARE(hasKeyLine(_paths.newIni, kGroqName), !groqStored);
+    QCOMPARE(backend.values.contains(kGroqName), groqStored);
+
+    // Moved, not doubled: no key line stays in the old INI, so the plaintext copies do not grow
+    QCOMPARE(countKeyLines(_paths.oldIni), 0);
+    QCOMPARE(countKeyLines(_paths.oldIni) + countKeyLines(_paths.newIni), groqStored ? 1 : 2);
+
+    // Everything else is copied untouched
+    QCOMPARE(allSettingsWithoutKeys(_paths.newIni), allSettingsWithoutKeys(_paths.oldIni));
+    QStringList expectedNew = before;
+    if (groqStored) {
+        expectedNew.removeAll(QStringLiteral("AI/") + kGroqName + QLatin1Char('=') + kGroqValue);
+    }
+    QCOMPARE(allSettings(_paths.newIni), expectedNew);
+
+    // The migration is over: the next start only sees the marker
+    backend.resetCounters();
+    const QByteArray newBefore = readBytes(_paths.newIni);
+    QCOMPARE(resultName(_migrate(backend)), QStringLiteral("AlreadyMigrated"));
+    QCOMPARE(backend.totalCalls(), 0);
+    QCOMPARE(readBytes(_paths.newIni), newBefore);
+}
+
+void LegacyDataMigrationTest::_pendingKeysStayInOldIniWhenCopyFails()
+{
+    // The keys leave the old INI only after the copy is in place: a failed copy must not lose them
+    _seedOldIni(true);
+    const QByteArray oldBefore = readBytes(_paths.oldIni);
+    QVERIFY(QDir(_work + QStringLiteral("/new")).removeRecursively());
+    FakeSecretBackend backend;
+    backend.failWrite = true;
+
+    QCOMPARE(resultName(_migrate(backend)), QStringLiteral("Failed"));
+
+    QVERIFY(!QFile::exists(_paths.marker));
+    QVERIFY(!QFile::exists(_paths.newIni));
+    QCOMPARE(readBytes(_paths.oldIni), oldBefore);
+    QCOMPARE(countKeyLines(_paths.oldIni), 2);
+
+    QVERIFY(QDir().mkpath(_work + QStringLiteral("/new")));
+    QCOMPARE(resultName(_migrate(backend)), QStringLiteral("Migrated"));
     QVERIFY(QFile::exists(_paths.marker));
+    QCOMPARE(readBytes(_paths.newIni), oldBefore);
+    QCOMPARE(countKeyLines(_paths.oldIni), 0);
+}
+
+void LegacyDataMigrationTest::_pendingKeyInNewIniIsPickedUpByAISecretsOnALaterStart()
+{
+    // Integration: migrate() with an unusable store, then the Stable build's AISecrets on the new INI
+    _seedOldIni(true);
+    FakeSecretBackend backend;
+    backend.unavailable = true;
+    QCOMPARE(resultName(_migrate(backend)), QStringLiteral("Migrated"));
+
+    // (a) The store is still broken: the key is usable from the INI and the move stays pending
+    {
+        QSettings settings(_paths.newIni, QSettings::IniFormat);
+        const AISecrets secrets(std::make_unique<FakeBackendView>(&backend), &settings);
+        QVERIFY2(secrets.hasClaudeKey(), "the key did not reach the new INI");
+        QCOMPARE(secrets.claudeKey(), kClaudeValue);
+        QVERIFY(secrets.migrationPending());
+    }
+    QVERIFY(hasKeyLine(_paths.newIni, kClaudeName));
+
+    // (b) The store works on a later start: the key moves into it and leaves the new INI
+    backend.unavailable = false;
+    {
+        QSettings settings(_paths.newIni, QSettings::IniFormat);
+        const AISecrets secrets(std::make_unique<FakeBackendView>(&backend), &settings);
+        QVERIFY(secrets.hasClaudeKey());
+        QCOMPARE(secrets.claudeKey(), kClaudeValue);
+        QVERIFY(!secrets.migrationPending());
+        QVERIFY(!secrets.storedInSettingsFile());
+        settings.sync();
+    }
+    QCOMPARE(backend.values.value(kClaudeName), kClaudeValue);
+    QVERIFY(!hasKeyLine(_paths.newIni, kClaudeName));
+    QVERIFY(!hasKeyLine(_paths.newIni, kGroqName));
+}
+
+void LegacyDataMigrationTest::_failedMarkerWriteKeepsPendingKeysInOldIni()
+{
+    // The keys leave the old INI only after the marker is written: with no marker the next start copies the old INI
+    // over the new one again, so a removed key would then survive only in .pre-migration.
+    _seedOldIni(true);
+    const QByteArray oldBefore = readBytes(_paths.oldIni);
+    _paths.marker = _work + QStringLiteral("/new/missing-dir/") + kMarkerName;
+    FakeSecretBackend backend;
+    backend.unavailable = true;
+
+    QCOMPARE(resultName(_migrate(backend)), QStringLiteral("Failed"));
+
+    QVERIFY(!QFile::exists(_paths.marker));
+    QVERIFY2(countKeyLines(_paths.oldIni) + countKeyLines(_paths.newIni) > 0, "the keys are in neither INI");
+    QVERIFY2(countKeyLines(_paths.oldIni) == 2, "the keys left the old INI although no marker was written");
+    QCOMPARE(readBytes(_paths.oldIni), oldBefore);
+
+    QVERIFY(QDir().mkpath(_work + QStringLiteral("/new/missing-dir")));
+    QCOMPARE(resultName(_migrate(backend)), QStringLiteral("Migrated"));
+    QVERIFY(QFile::exists(_paths.marker));
+    QCOMPARE(countKeyLines(_paths.newIni), 2);
+    QCOMPARE(countKeyLines(_paths.oldIni), 0);
+    QVERIFY(hasKeyLine(_paths.newIni, kClaudeName));
+    QVERIFY(hasKeyLine(_paths.newIni, kGroqName));
+}
+
+void LegacyDataMigrationTest::_unstrippableOldIniStillMigratesAndLogs()
+{
+    // The copy is in place but the keys cannot leave a read-only old INI: settings matter more than the second
+    // plaintext copy, so the result is still Migrated with the marker, and the failure must be logged.
+    _seedOldIni(true);
+    const QByteArray oldBefore = readBytes(_paths.oldIni);
+    LogCapture capture;
+
+    // Baseline: same unusable store, writable old INI
+    FakeSecretBackend baselineBackend;
+    baselineBackend.unavailable = true;
+    QCOMPARE(resultName(_migrate(baselineBackend)), QStringLiteral("Migrated"));
+    const QStringList baselineLines = capture.take();
+    QCOMPARE(countKeyLines(_paths.oldIni), 0);
+
+    // Fresh run: no new INI, no marker, keys back in the old INI, which is now read-only
+    QVERIFY(QFile::remove(_paths.newIni));
+    QVERIFY(QFile::remove(_paths.marker));
+    _seedOldIni(true);
+    QCOMPARE(readBytes(_paths.oldIni), oldBefore);
+    const QString oldDir = QFileInfo(_paths.oldIni).path();
+    const QFile::Permissions readOnly = QFile::ReadOwner | QFile::ReadUser;
+    const QFile::Permissions readOnlyDir = readOnly | QFile::ExeOwner | QFile::ExeUser;
+    const auto restore = qScopeGuard([&]() {
+        QFile::setPermissions(oldDir, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner | QFile::ReadUser |
+                                          QFile::WriteUser | QFile::ExeUser);
+        QFile::setPermissions(_paths.oldIni, QFile::ReadOwner | QFile::WriteOwner | QFile::ReadUser | QFile::WriteUser);
+    });
+    QVERIFY(QFile::setPermissions(_paths.oldIni, readOnly));
+#ifndef Q_OS_WIN
+    // A read-only file can still be replaced in a writable directory, so the directory is locked as well
+    QVERIFY(QFile::setPermissions(oldDir, readOnlyDir));
+#else
+    Q_UNUSED(readOnlyDir);
+#endif
+    {
+        // Prove the setup: a plain QSettings write must fail here, otherwise the check below would be empty
+        QSettings probe(_paths.oldIni, QSettings::IniFormat);
+        probe.setValue(QStringLiteral("Probe/value"), 1);
+        probe.sync();
+        if (probe.status() == QSettings::NoError) {
+            QSKIP("this account can write to a read-only file, so the old INI cannot be made unwritable here");
+        }
+    }
+    capture.take();
+
+    FakeSecretBackend backend;
+    backend.unavailable = true;
+    const Result result = _migrate(backend);
+    const QStringList lines = capture.take();
+    capture.stop();
+
+    QCOMPARE(resultName(result), QStringLiteral("Migrated"));
+    QVERIFY(QFile::exists(_paths.marker));
+    QCOMPARE(readBytes(_paths.newIni), oldBefore);
+    QCOMPARE(readBytes(_paths.oldIni), oldBefore);
+
+    // The failed removal is reported with the module's own phrase (removeKeysFromOldIni's caller), never silent; the
+    // writable baseline run must not carry that phrase
+    const QString phrase = QStringLiteral("could not be removed from");
+    bool reported = false;
+    for (const QString& line : lines) {
+        reported = reported || line.contains(phrase);
+        QVERIFY2(!line.contains(kClaudeValue) && !line.contains(kGroqValue), "a log line holds a key value");
+    }
+    for (const QString& line : baselineLines) {
+        QVERIFY2(!line.contains(phrase), "the removal failure was logged although the removal worked");
+    }
+    QVERIFY2(reported, "the keys could not be removed from the old INI and nothing was logged about it");
 }
 
 void LegacyDataMigrationTest::_noOldIniDoesNothing_data()
@@ -640,6 +912,102 @@ void LegacyDataMigrationTest::_savePathFolderPrefersExistingDailyDirectory()
     }
 
     QCOMPARE(LegacyDataMigration::savePathAppFolder(root, QStringLiteral("TestApp")), expected);
+}
+
+void LegacyDataMigrationTest::_mapCacheDirSharesDailyCacheWhenItExists_data()
+{
+    // Paths are relative to a temporary root; "dirs" and "files" are what exists on disk
+    QTest::addColumn<QString>("appName");
+    QTest::addColumn<QString>("cacheDir");
+    QTest::addColumn<QStringList>("dirs");
+    QTest::addColumn<QStringList>("files");
+    QTest::addColumn<QString>("expected");
+
+    const QString app = QStringLiteral("TestApp");
+    const QString cache = QStringLiteral("TestApp/QGCMapCache");
+    const QString dailyCache = QStringLiteral("TestApp Daily/QGCMapCache");
+
+    QTest::newRow("Daily cache exists") << app << cache << QStringList{dailyCache} << QStringList{} << dailyCache;
+    QTest::newRow("Daily cache absent") << app << cache << QStringList{cache} << QStringList{} << cache;
+    QTest::newRow("both exist") << app << cache << QStringList{cache, dailyCache} << QStringList{} << dailyCache;
+    QTest::newRow("Daily app folder without cache folder")
+        << app << cache << QStringList{QStringLiteral("TestApp Daily")} << QStringList{} << cache;
+    QTest::newRow("Daily cache is a file, not a folder")
+        << app << cache << QStringList{cache} << QStringList{dailyCache} << cache;
+    QTest::newRow("organisation named like the app, Daily under the app segment")
+        << app << QStringLiteral("TestApp/TestApp/cache/QGCMapCache")
+        << QStringList{QStringLiteral("TestApp/TestApp Daily/cache/QGCMapCache")} << QStringList{}
+        << QStringLiteral("TestApp/TestApp Daily/cache/QGCMapCache");
+    QTest::newRow("organisation named like the app, Daily only under the organisation segment")
+        << app << QStringLiteral("TestApp/TestApp/cache/QGCMapCache")
+        << QStringList{QStringLiteral("TestApp Daily/TestApp/cache/QGCMapCache")} << QStringList{}
+        << QStringLiteral("TestApp/TestApp/cache/QGCMapCache");
+    QTest::newRow("app name already ends in Daily")
+        << QStringLiteral("TestApp Daily") << dailyCache
+        << QStringList{dailyCache, QStringLiteral("TestApp Daily Daily/QGCMapCache")} << QStringList{} << dailyCache;
+    QTest::newRow("empty app name") << QString() << cache << QStringList{dailyCache} << QStringList{} << cache;
+    QTest::newRow("trailing slash, Daily exists")
+        << app << cache + QLatin1Char('/') << QStringList{dailyCache} << QStringList{} << dailyCache + QLatin1Char('/');
+    QTest::newRow("trailing slash, Daily absent")
+        << app << cache + QLatin1Char('/') << QStringList{cache} << QStringList{} << cache + QLatin1Char('/');
+    QTest::newRow("path without the app name")
+        << app << QStringLiteral("Other/QGCMapCache")
+        << QStringList{QStringLiteral("Other Daily/QGCMapCache"), dailyCache} << QStringList{}
+        << QStringLiteral("Other/QGCMapCache");
+    QTest::newRow("segment only contains the app name")
+        << app << QStringLiteral("TestAppX/QGCMapCache") << QStringList{QStringLiteral("TestApp DailyX/QGCMapCache")}
+        << QStringList{} << QStringLiteral("TestAppX/QGCMapCache");
+    QTest::newRow("app name is the last segment")
+        << app << QStringLiteral("Data/TestApp") << QStringList{QStringLiteral("Data/TestApp Daily")} << QStringList{}
+        << QStringLiteral("Data/TestApp Daily");
+}
+
+void LegacyDataMigrationTest::_mapCacheDirSharesDailyCacheWhenItExists()
+{
+    QFETCH(QString, appName);
+    QFETCH(QString, cacheDir);
+    QFETCH(QStringList, dirs);
+    QFETCH(QStringList, files);
+    QFETCH(QString, expected);
+
+    const QString root = _work + QStringLiteral("/maproot");
+    QVERIFY(QDir().mkpath(root));
+    QVERIFY(makeTree(root, dirs, files));
+
+    QCOMPARE(LegacyDataMigration::mapCacheDir(root + QLatin1Char('/') + cacheDir, appName),
+             root + QLatin1Char('/') + expected);
+}
+
+void LegacyDataMigrationTest::_savePathRootIsTheParentFolder_data()
+{
+    QTest::addColumn<QString>("savePath");
+    QTest::addColumn<QString>("expected");
+
+    const QString parent = QStringLiteral("/home/test/Documents");
+    QTest::newRow("no trailing slash") << parent + QStringLiteral("/TestApp") << parent;
+    QTest::newRow("one trailing slash") << parent + QStringLiteral("/TestApp/") << parent;
+    QTest::newRow("two trailing slashes") << parent + QStringLiteral("/TestApp//") << parent;
+    QTest::newRow("empty path") << QString() << QString();
+#ifdef Q_OS_WIN
+    QTest::newRow("Windows drive root") << QStringLiteral("C:/") << QStringLiteral("C:/");
+#endif
+#ifdef Q_OS_WIN
+    // The result is compared with separators normalised, so either style of separator is accepted
+    const QString winParent = QStringLiteral("C:/Users/test/Documents");
+    QTest::newRow("Windows backslashes") << QStringLiteral("C:\\Users\\test\\Documents\\TestApp") << winParent;
+    QTest::newRow("Windows backslashes, trailing backslash")
+        << QStringLiteral("C:\\Users\\test\\Documents\\TestApp\\") << winParent;
+    QTest::newRow("Windows drive with forward slashes, trailing slash")
+        << QStringLiteral("C:/Users/test/Documents/TestApp/") << winParent;
+#endif
+}
+
+void LegacyDataMigrationTest::_savePathRootIsTheParentFolder()
+{
+    QFETCH(QString, savePath);
+    QFETCH(QString, expected);
+
+    QCOMPARE(QDir::fromNativeSeparators(LegacyDataMigration::savePathRoot(savePath)), expected);
 }
 
 UT_REGISTER_TEST(LegacyDataMigrationTest, TestLabel::Unit)
