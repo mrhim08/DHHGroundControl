@@ -17,9 +17,9 @@
 #include <QtQuickControls2/QQuickStyle>
 #include <QtSvg/QSvgRenderer>
 
+#include "AdsbIconProvider.h"
 #include "AppSettings.h"
 #include "AudioOutput.h"
-#include "AdsbIconProvider.h"
 #include "ClearStoredAISecrets.h"
 #include "ColoredSvgImageProvider.h"
 #include "FollowMe.h"
@@ -44,6 +44,7 @@
 #include "ScreenToolsController.h"
 #include "SecretBackendFactory.h"
 #include "SettingsManager.h"
+#include "TitanAnalytics.h"
 #include "UpdateRepository.h"
 #include "Vehicle.h"
 #include "VideoManager.h"
@@ -328,6 +329,9 @@ bool QGCApplication::_initQmlRootWindow()
 
 void QGCApplication::_initForNormalAppBoot()
 {
+    // Titan: anonymous usage statistics, started first so that errors while the QML loads are counted
+    TitanAnalytics::instance()->start();
+
     (void) _initVideo();
 
     (void) _initQmlRootWindow();
@@ -412,6 +416,9 @@ void QGCApplication::_initForNormalAppBoot()
         QGCVersionCheck::instance()->start();
     }
 #endif
+
+    TitanAnalytics::instance()->timing(QStringLiteral("AppLoad"), QStringLiteral("Load Time"),
+                                       static_cast<qint64>(msecsSinceBoot()));
 }
 
 void QGCApplication::reportMissingParameter(int componentId, const QString& name)
@@ -707,6 +714,9 @@ QGCImageProvider* QGCApplication::qgcImageProvider()
 
 void QGCApplication::shutdown()
 {
+    // Titan: the last usage statistics get a second to go, while the app is still whole
+    TitanAnalytics::instance()->flush(1000);
+
     GPSManager::instance()->shutdown();
     qCDebug(QGCApplicationLog) << "Exit";
 
