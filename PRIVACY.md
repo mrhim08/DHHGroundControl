@@ -1,13 +1,13 @@
 # Privacy
 
-Effective date: 2026-12-16
+Effective date: 2026-12-22
 
 This page describes what DHHGroundControl sends over the network and what it stores on your device. It is **based on reading the source code, plus one recorded run on 2026-12-22.** In that run (Windows debug test build, separate test profile with automatic vehicle connections turned off, simulated ArduCopter vehicle, about 75 seconds of flight, then the General, Fly View and Help settings pages) the app connected only to `mt0.google.com` to `mt3.google.com`, `firmware.ardupilot.org`, `terrain-ce.suite.auterion.com` and `api.github.com`, all listed below, and sent nothing to a usage-statistics server. Only what that run used was measured. Not measured, among others: AI chat, voice input, NTRIP, internet ADS-B, MAVLink forwarding, the automatic UDP connection, video, firmware download, the 3D map, addresses supplied by a vehicle, PX4 vehicles, real vehicles, Linux, macOS and Android. DNS lookups were not recorded, and a connection that does not go through Qt and lasts less than about 0.1 seconds may have been missed. Behavior may differ in your build or settings, and the code changes over time. If you find a difference, please open an issue.
 
 ## Summary
 
 - The project runs no server and has no account system. It does not collect your data.
-- The app has no analytics and no crash-reporting service. The TitanGroundControl base it is built from sends anonymous usage statistics to PostHog; from v2.2.0 (in development, not released) the app does not compile that sender, so it sends no usage statistics, has no PostHog key or install id, and has no switch for it. Builds up to v2.1.0 do not contain the Titan sender either: it came with the Titan changes merged for v2.2.0.
+- The app has no analytics and no crash-reporting service. The TitanGroundControl base it is built from sends anonymous usage statistics to PostHog; from v2.2.0 (released 2026-12-22) the app does not compile that sender, so it sends no usage statistics, has no PostHog key or install id, and has no switch for it. Builds up to v2.1.0 do not contain the Titan sender either: it came with the Titan changes merged for v2.2.0.
 - Data leaves your device only when the app contacts a service listed below, a server you enter yourself, a URL supplied by your vehicle, or a MAVLink link you set up. Those services have their own privacy policies.
 - Your NTRIP password and map tokens are saved as plain text in the app's settings file. From v2.0.6 your AI API keys (Anthropic, Groq) are kept in the operating system's key store on Windows and Android, and stay plain text in the settings file on Linux and macOS (see "Stored on your device").
 
@@ -48,7 +48,7 @@ Third-party policies: [Anthropic](https://www.anthropic.com/legal/privacy), [Gro
 - A telemetry log is saved when a connection closes, if the vehicle was armed during it (on by default).
 - Map tiles are cached.
 - AI chat history is kept in memory only.
-- From v2.2.0 (in development): after you disarm, Fly View can show a flight summary (times, distances, speeds, battery, modes and alerts) for a flight of at least a minute and 100 m. It is computed on the device from the vehicle's telemetry while the app runs, is kept in memory only, is not written to a file and is not sent anywhere. It is on by default; the switch is "Show a Flight Summary on Disarm" in Fly View settings.
+- From v2.2.0 (released 2026-12-22): after you disarm, Fly View can show a flight summary (times, distances, speeds, battery, modes and alerts) for a flight of at least a minute and 100 m. It is computed on the device from the vehicle's telemetry while the app runs, is kept in memory only, is not written to a file and is not sent anywhere. It is on by default; the switch is "Show a Flight Summary on Disarm" in Fly View settings.
 
 Advice: use API keys with a spending limit and the narrowest scope the provider offers. Remove a key from the app, and revoke it at the provider, when you stop using it.
 
