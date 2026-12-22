@@ -11,8 +11,16 @@ Source mode (--source) fails when:
   or a list entry no longer matches;
 - src/TitanUpdater/CMakeLists.txt does not default DHH_UPDATE_REPOSITORY to this project's repository, so a build
   made without the flag would ask another repository for updates;
-- any CMakeLists.txt or *.cmake file (root, src, test, cmake, android, custom-example, tools, deploy) lists
-  TitanAnalytics.cc outside a comment, which would build the analytics sender.
+- any CMakeLists.txt or *.cmake file (root, src, test, cmake, android, custom-example, tools, deploy) sets
+  DHH_UPDATE_REPOSITORY to another value (with or without CACHE, FORCE or PARENT_SCOPE), outside a comment;
+- any of those CMake files lists TitanAnalytics.cc outside a comment, which would build the analytics sender;
+- the Titan Dynamics address (titan-dynamics or titandynamics, any case) appears in a source file (same suffixes
+  as above) or CMake file a different number of times than the table TITAN_ADDRESSES says. The app must send
+  nothing to Titan, so a new place, such as a repository constant kept in a sync, needs a look at what the
+  address is for. Matches are counted in the whole text of a CMake file, comments included.
+
+A folder that cannot be read fails the scan instead of being skipped. When the scan fails part way, the problems
+already found are printed first.
 """
 
 from __future__ import annotations
@@ -112,6 +120,19 @@ TITAN_SOURCE = re.compile(r"(?<![A-Za-z0-9_])TitanAnalytics\.cc\b")
 UPDATE_CMAKE = "src/TitanUpdater/CMakeLists.txt"
 UPDATE_REPOSITORY = "mrhim08/DHHGroundControl"
 UPDATE_DEFAULT = re.compile(r'(?i:\bset)\s*\(\s*DHH_UPDATE_REPOSITORY\s+"?([^"\s)]+)"?\s+CACHE\b')
+# Any set() of the variable, with or without quotes or CACHE; group 1 is the value, quoted or not
+UPDATE_ASSIGNMENT = re.compile(r'(?i:\bset)\s*\(\s*DHH_UPDATE_REPOSITORY\s+("[^"]*"|[^\s")]+)')
+# The Titan Dynamics repository address (titan-dynamics, titandynamics). The app must send nothing to Titan
+TITAN_ADDRESS = re.compile(r"(?i)titan-?dynamics")
+# Files that hold the address today, with the number of matches in each. Files that do not appear here must have none
+TITAN_ADDRESSES = {
+    # Titan's version-check and download URLs; the check is off because DHH_UPDATE_REPOSITORY is never empty
+    "src/API/QGCCorePlugin.h": 2,
+    # Compares the repository name with Titan's to pick the update channel; sends nothing
+    "src/Utilities/Platform/UpdateRepository.cc": 1,
+    # Android package ID
+    "cmake/CustomOptions.cmake": 1,
+}
 # Project CMake files: the root, then these folders. Local build folders at the root are not entered
 CMAKE_DIRS = ("src", "test", "cmake", "android", "custom-example", "tools", "deploy")
 # Inside those folders, a local virtualenv or checkout holds other people's CMake files
@@ -119,7 +140,23 @@ CMAKE_SKIP_DIRS = {".venv", "venv", "node_modules", ".git"}
 
 
 class ScanError(Exception):
-    """The input cannot be scanned, which counts as a failure."""
+    """The input cannot be scanned, which counts as a failure.
+
+    ``problems`` holds the errors found before the scan stopped, so they are still reported.
+    """
+
+    problems: list[str]
+
+    def __init__(self, *args: object) -> None:
+        super().__init__(*args)
+        self.problems = []
+
+
+def _walk_error(exc: OSError) -> None:
+    """os.walk callback: a folder that cannot be listed fails the scan instead of being skipped."""
+    raise ScanError(
+        f"{_safe(str(exc.filename))}: cannot read ({exc.strerror or type(exc).__name__})"
+    ) from exc
 
 
 def _safe(name: str) -> str:
@@ -206,15 +243,20 @@ def scan_apk(path: Path) -> list[str]:
     return problems
 
 
-def source_apis(root: Path) -> tuple[dict[str, list[str]], int]:
-    """Return {relative path: network APIs used} for code and QML/JS files under the source dirs, and the count walked."""
+def source_apis(root: Path) -> tuple[dict[str, list[str]], int, dict[str, int]]:
+    """Return what the code and QML/JS files under the source dirs hold.
+
+    The result is {relative path: network APIs used}, the count of files walked, and {relative path: Titan address
+    matches} for the files that have any.
+    """
     used: dict[str, list[str]] = {}
+    titan: dict[str, int] = {}
     walked = 0
     for directory in SOURCE_DIRS:
         top = root / directory
         if not top.is_dir():
             raise ScanError(f"{_safe(directory)}: source directory not found")
-        for folder, _, names in os.walk(top):
+        for folder, _, names in os.walk(top, onerror=_walk_error):
             for name in names:
                 file = Path(folder, name)
                 if file.suffix.lower() not in SOURCE_SUFFIXES:
@@ -229,7 +271,9 @@ def source_apis(root: Path) -> tuple[dict[str, list[str]], int]:
                 apis = [api for api, pattern in NETWORK_APIS.items() if pattern.search(text)]
                 if apis:
                     used[file.relative_to(root).as_posix()] = apis
-    return used, walked
+                if hits := len(TITAN_ADDRESS.findall(text)):
+                    titan[file.relative_to(root).as_posix()] = hits
+    return used, walked, titan
 
 
 def read_allowlist(path: Path) -> set[str]:
@@ -246,13 +290,16 @@ def read_allowlist(path: Path) -> set[str]:
 
 
 def _read_cmake(root: Path, name: str) -> str:
-    """Return a CMake file's text without its # comments."""
+    """Return a CMake file's text as it is, comments included."""
     try:
-        text = (root / name).read_text(encoding="utf-8", errors="replace")
+        return (root / name).read_text(encoding="utf-8", errors="replace")
     except OSError as exc:
         raise ScanError(
             f"{_safe(name)}: cannot read ({exc.strerror or type(exc).__name__})"
         ) from exc
+
+
+def _without_comments(text: str) -> str:
     return re.sub(r"#.*", "", text)
 
 
@@ -260,7 +307,10 @@ def cmake_files(root: Path) -> list[str]:
     """Return the relative paths of the project's CMakeLists.txt and *.cmake files, sorted."""
     found = [p for p in root.iterdir() if p.is_file()]
     for directory in CMAKE_DIRS:
-        for folder, subfolders, names in os.walk(root / directory):
+        top = root / directory
+        if not top.is_dir():
+            continue
+        for folder, subfolders, names in os.walk(top, onerror=_walk_error):
             subfolders[:] = [s for s in subfolders if s not in CMAKE_SKIP_DIRS]
             found.extend(Path(folder, name) for name in names)
     return sorted(
@@ -270,22 +320,53 @@ def cmake_files(root: Path) -> list[str]:
     )
 
 
-def check_update_default(root: Path) -> list[str]:
-    """Return an error when the updater's default repository is not this project's."""
-    defaults = set(UPDATE_DEFAULT.findall(_read_cmake(root, UPDATE_CMAKE)))
-    if defaults == {UPDATE_REPOSITORY}:
-        return []
-    found = ", ".join(sorted(map(_safe, defaults))) or "no default"
+def check_update_default(cmake: dict[str, str]) -> list[str]:
+    """Return one error per CMake file that sets DHH_UPDATE_REPOSITORY to another repository.
+
+    ``cmake`` maps each file's name to its text without comments. The updater's own file must also hold the
+    default, a set() with CACHE, for this project's repository.
+    """
+    problems = []
+    for name, text in cmake.items():
+        values = {v.strip('"') for v in UPDATE_ASSIGNMENT.findall(text)}
+        others = values - {UPDATE_REPOSITORY}
+        if name == UPDATE_CMAKE:
+            defaults = set(UPDATE_DEFAULT.findall(text))
+            if defaults == {UPDATE_REPOSITORY} and not others:
+                continue
+            found = ", ".join(sorted(map(_safe, defaults | others))) or "no default"
+        elif others:
+            found = ", ".join(sorted(map(_safe, others)))
+        else:
+            continue
+        problems.append(
+            f"{_safe(name)}: DHH_UPDATE_REPOSITORY has {found} instead of {UPDATE_REPOSITORY}. "
+            "A build made without the flag then asks another repository for updates and can install "
+            f'its build. Set it with set(DHH_UPDATE_REPOSITORY "{UPDATE_REPOSITORY}" CACHE STRING ...) '
+            f"in {UPDATE_CMAKE} only"
+        )
+    return problems
+
+
+def check_titan_addresses(counts: dict[str, int], root: Path) -> list[str]:
+    """Return one error per file whose number of Titan address matches differs from TITAN_ADDRESSES."""
+    names = set(counts) | {n for n in TITAN_ADDRESSES if (root / n).is_file()}
     return [
-        f"{_safe(UPDATE_CMAKE)}: DHH_UPDATE_REPOSITORY has {found} instead of {UPDATE_REPOSITORY}. "
-        "A build made without the flag then asks another repository for updates and can install "
-        f'its build. Set it with set(DHH_UPDATE_REPOSITORY "{UPDATE_REPOSITORY}" CACHE STRING ...)'
+        f"{_safe(name)}: has {counts.get(name, 0)} match(es) of the Titan Dynamics address but "
+        f"{TITAN_ADDRESSES.get(name, 0)} are known. See what the address is used for, update PRIVACY.md "
+        "if the app calls it, then fix the table TITAN_ADDRESSES in dhh_privacy_scan.py"
+        for name in sorted(names)
+        if counts.get(name, 0) != TITAN_ADDRESSES.get(name, 0)
     ]
 
 
 def check_sources(root: Path = REPO_ROOT, allowlist: Path = ALLOWLIST) -> list[str]:
-    """Return one error line per unreviewed file, stale list entry, wrong update default or built sender."""
-    used, walked = source_apis(root)
+    """Return one error line per unreviewed file, stale list entry, wrong update repository, built sender or new
+    Titan address.
+
+    A ScanError raised part way carries the errors found so far in its ``problems``.
+    """
+    used, walked, titan = source_apis(root)
     if walked == 0:
         raise ScanError("no source file was found under src/ or android/src/, nothing was checked")
     allowed = read_allowlist(allowlist)
@@ -300,15 +381,27 @@ def check_sources(root: Path = REPO_ROOT, allowlist: Path = ALLOWLIST) -> list[s
         "Remove the entry"
         for name in sorted(allowed - used.keys())
     )
-    problems.extend(check_update_default(root))
-    cmake_names = cmake_files(root)
-    if TITAN_CMAKE not in cmake_names:
-        raise ScanError(f"{_safe(TITAN_CMAKE)}: cannot read (file not found)")
-    for name in cmake_names:
-        if TITAN_SOURCE.search(_read_cmake(root, name)):
-            problems.append(
-                f"{_safe(name)}: lists {_safe(TITAN_SENDER)} as a source, so the analytics sender is built"
-            )
+    try:
+        cmake_names = cmake_files(root)
+        for required in (TITAN_CMAKE, UPDATE_CMAKE):
+            if required not in cmake_names:
+                raise ScanError(f"{_safe(required)}: cannot read (file not found)")
+        raw = {name: _read_cmake(root, name) for name in cmake_names}
+    except ScanError as exc:
+        exc.problems = problems
+        raise
+    text = {name: _without_comments(content) for name, content in raw.items()}
+    problems.extend(check_update_default(text))
+    problems.extend(
+        f"{_safe(name)}: lists {_safe(TITAN_SENDER)} as a source, so the analytics sender is built"
+        for name, content in text.items()
+        if TITAN_SOURCE.search(content)
+    )
+    counts = {**titan}
+    for name, content in raw.items():
+        if hits := len(TITAN_ADDRESS.findall(content)):
+            counts[name] = hits
+    problems.extend(check_titan_addresses(counts, root))
     print(
         f"checked {walked} source files, {len(used)} use a network API, {len(allowed)} reviewed, "
         f"{len(cmake_names)} CMake files"
@@ -343,6 +436,8 @@ def main(argv: list[str] | None = None) -> int:
         try:
             problems = check_sources()
         except ScanError as exc:
+            for problem in exc.problems:
+                print(f"::error::{problem}", file=sys.stderr)
             print(f"::error::{exc}", file=sys.stderr)
             failed = True
         else:

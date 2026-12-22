@@ -1,11 +1,10 @@
 # Files under src/ and android/src/ that use a network API. PRIVACY.md describes what the app sends.
-# The first 73 were each read on 2026-12-22 (commit 93b0f3fd1) to see what they send. Sixteen more were
-# added when the scan learned more APIs: the security inventory of that day covers src/Comms/Bluetooth/,
-# GPSCorrectionManager.h, GstSourceFactory.cc and QtMultimediaReceiver.cc. Four got a quick read only and
-# still need a full review: UdpForwarder.cc (sends RTCM datagrams to the configured address, as
-# UdpForwarder.h does), SignalHandler.cc (<sys/socket.h> for a local AF_UNIX socketpair, no network),
-# MockVideoStreamServer.cc (serves a test video stream in Debug builds) and QtMultimediaReceiver.h
-# (forward declaration of QMediaPlayer).
+# Every file listed here was read on 2026-12-22 to see what it sends: 73 at commit 93b0f3fd1, and 16 more that
+# were added when the scan learned more APIs. Four of them use a network API only in a limited way:
+# UdpForwarder.cc sends RTCM to an IP address and port the user sets (off by default, takes an IP only, no
+# name lookup); SignalHandler.cc includes <sys/socket.h> only for an internal AF_UNIX socketpair;
+# MockVideoStreamServer.cc streams a test video on 127.0.0.1 and exists only in Debug builds;
+# QtMultimediaReceiver.h only forward-declares QMediaPlayer.
 # dhh_privacy_scan.py --source fails for a file that uses a network API and is not listed, and for an entry
 # whose file is gone or uses none. To add a file: review what it sends, update PRIVACY.md, then list it.
 # One path per line, relative to the repository root, sorted.

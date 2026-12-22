@@ -4,14 +4,11 @@ from __future__ import annotations
 
 import sys
 import zipfile
-from typing import TYPE_CHECKING
+from pathlib import Path
 
 import dhh_privacy_scan
 import pytest
 from dhh_privacy_scan import main
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 HOST = b"posthog" + b".com"
 TOKEN = b"phc" + b"_" + b"aZ09" * 6  # 24 token characters, at least the 20 that count
@@ -477,6 +474,12 @@ def _cmake_problems(tmp_path: Path, files: dict[str, str]) -> list[str]:
     return dhh_privacy_scan.check_sources(root, allow)
 
 
+def _update_problems(root: Path, allow: Path) -> list[str]:
+    """The update-repository errors only; a Titan address in the same file is another error."""
+    problems = dhh_privacy_scan.check_sources(root, allow)
+    return [p for p in problems if "DHH_UPDATE_REPOSITORY" in p]
+
+
 class TestUpdateDefault:
     def test_dhh_default_passes(self, tmp_path):
         root, allow = _tree(tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER])
@@ -486,7 +489,7 @@ class TestUpdateDefault:
         root, allow = _tree(
             tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER], updater=_updater(TITAN_REPO)
         )
-        problems = dhh_privacy_scan.check_sources(root, allow)
+        problems = _update_problems(root, allow)
         assert len(problems) == 1
         assert UPDATER_CMAKE in problems[0]
         assert TITAN_REPO in problems[0]
@@ -521,12 +524,12 @@ class TestUpdateDefault:
             [SENDER],
             updater=comment + _updater(TITAN_REPO),
         )
-        assert len(dhh_privacy_scan.check_sources(root, allow)) == 1
+        assert len(_update_problems(root, allow)) == 1
 
     def test_two_set_lines_one_of_them_titan_fails(self, tmp_path):
         text = _updater(DHH_REPO) + _updater(TITAN_REPO)
         root, allow = _tree(tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER], updater=text)
-        assert len(dhh_privacy_scan.check_sources(root, allow)) == 1
+        assert len(_update_problems(root, allow)) == 1
 
     def test_trailing_comment_and_other_case_of_set_pass(self, tmp_path):
         text = f'SET( DHH_UPDATE_REPOSITORY "{DHH_REPO}" CACHE STRING "x") # updates\n'
@@ -546,6 +549,60 @@ class TestUpdateDefault:
         monkeypatch.setattr(dhh_privacy_scan, "check_sources", lambda: check(root, allow))
         assert main(["--source"]) == 1
         assert "::error::" in capsys.readouterr().err
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            'set(DHH_UPDATE_REPOSITORY "a/b")',
+            "set(DHH_UPDATE_REPOSITORY a/b)",
+            'SET( DHH_UPDATE_REPOSITORY "a/b" CACHE STRING "x" FORCE)',
+            'Set(DHH_UPDATE_REPOSITORY "a/b" PARENT_SCOPE)',
+            'set(\n    DHH_UPDATE_REPOSITORY\n    "a/b"\n    CACHE STRING "x")',
+            'set(DHH_UPDATE_REPOSITORY "" CACHE STRING "x")',
+            'set(DHH_UPDATE_REPOSITORY "${OTHER}")',
+        ],
+    )
+    @pytest.mark.parametrize(
+        "name", ["CMakeLists.txt", "src/Deep/Part.cmake", "test/CMakeLists.txt"]
+    )
+    def test_other_value_set_in_any_cmake_file_fails_and_names_it(self, tmp_path, name, line):
+        problems = _cmake_problems(tmp_path, {name: line + "\n"})
+        assert len(problems) == 1
+        assert name in problems[0]
+        assert "DHH_UPDATE_REPOSITORY" in problems[0]
+
+    def test_titan_value_set_without_cache_in_the_root_file_fails(self, tmp_path):
+        text = f'set(DHH_UPDATE_REPOSITORY "{TITAN_REPO}")\n'
+        problems = _cmake_problems(tmp_path, {"CMakeLists.txt": text})
+        assert any("CMakeLists.txt" in p and "DHH_UPDATE_REPOSITORY" in p for p in problems)
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            f'set(DHH_UPDATE_REPOSITORY "{DHH_REPO}" PARENT_SCOPE)',
+            f"SET(DHH_UPDATE_REPOSITORY {DHH_REPO})",
+            '# set(DHH_UPDATE_REPOSITORY "a/b")',
+            'set(OTHER_DHH_UPDATE_REPOSITORY "a/b")',
+            'unset(DHH_UPDATE_REPOSITORY "a/b")',
+            'message("${DHH_UPDATE_REPOSITORY}")',
+        ],
+    )
+    def test_same_value_or_other_commands_elsewhere_pass(self, tmp_path, line):
+        assert _cmake_problems(tmp_path, {"cmake/Other.cmake": line + "\n"}) == []
+
+    def test_default_without_cache_in_the_updater_file_fails_once(self, tmp_path):
+        text = f'set(DHH_UPDATE_REPOSITORY "{DHH_REPO}")\n'
+        root, allow = _tree(tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER], updater=text)
+        problems = dhh_privacy_scan.check_sources(root, allow)
+        assert len(problems) == 1
+        assert UPDATER_CMAKE in problems[0]
+
+    def test_other_value_without_cache_in_the_updater_file_fails_once(self, tmp_path):
+        text = _updater(DHH_REPO) + 'set(DHH_UPDATE_REPOSITORY "a/b" PARENT_SCOPE)\n'
+        root, allow = _tree(tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER], updater=text)
+        problems = dhh_privacy_scan.check_sources(root, allow)
+        assert len(problems) == 1
+        assert UPDATER_CMAKE in problems[0]
 
 
 class TestCmakeFiles:
@@ -615,3 +672,126 @@ class TestCmakeFiles:
         root, allow = _tree(tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER])
         dhh_privacy_scan.check_sources(root, allow)
         assert "2 CMake files" in capsys.readouterr().out
+
+
+def _deny_folder(monkeypatch, folder_name: str) -> None:
+    """Make os.walk report a permission error for the folder with this name, as an unreadable folder does."""
+    real_walk = dhh_privacy_scan.os.walk
+
+    def walk(top, *args, **kwargs):
+        if Path(top).name == folder_name:
+            if kwargs.get("onerror"):
+                kwargs["onerror"](PermissionError(13, "Permission denied", str(top)))
+            return iter(())
+        return real_walk(top, *args, **kwargs)
+
+    monkeypatch.setattr(dhh_privacy_scan.os, "walk", walk)
+
+
+class TestUnreadableFolders:
+    def test_unreadable_source_folder_fails(self, tmp_path, monkeypatch):
+        files = {SENDER: "QNetworkRequest r;", "src/Locked/a.cc": "int x;"}
+        root, _ = _tree(tmp_path, files, [SENDER])
+        _deny_folder(monkeypatch, "src")
+        with pytest.raises(dhh_privacy_scan.ScanError, match="Permission denied"):
+            dhh_privacy_scan.source_apis(root)
+
+    def test_unreadable_cmake_folder_fails(self, tmp_path, monkeypatch):
+        files = {SENDER: "QNetworkRequest r;", "src/Locked/a.cc": "int x;"}
+        root, _ = _tree(tmp_path, files, [SENDER])
+        _deny_folder(monkeypatch, "src")
+        with pytest.raises(dhh_privacy_scan.ScanError, match="Permission denied"):
+            dhh_privacy_scan.cmake_files(root)
+
+    def test_missing_cmake_folders_are_skipped(self, tmp_path):
+        root, _ = _tree(tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER])
+        assert not (root / "test").exists()
+        assert dhh_privacy_scan.cmake_files(root) == [
+            "src/TitanAnalytics/CMakeLists.txt",
+            "src/TitanUpdater/CMakeLists.txt",
+        ]
+
+
+class TestErrorsAreKept:
+    def test_found_problems_are_printed_before_a_scan_error(self, tmp_path, monkeypatch, capsys):
+        files = {SENDER: "QNetworkRequest r;", "src/New/Other.cc": "QTcpSocket s;"}
+        root, allow = _tree(tmp_path, files, [SENDER], cmake=None)
+        check = dhh_privacy_scan.check_sources
+        monkeypatch.setattr(dhh_privacy_scan, "check_sources", lambda: check(root, allow))
+        assert main(["--source"]) == 1
+        err = capsys.readouterr().err
+        assert "src/New/Other.cc" in err
+        assert "src/TitanAnalytics/CMakeLists.txt" in err
+        assert err.index("src/New/Other.cc") < err.index("src/TitanAnalytics/CMakeLists.txt")
+
+
+class TestTitanAddress:
+    @pytest.mark.parametrize("text", ["Titan-Dynamics/Foo", "titandynamics.com", "TITAN-DYNAMICS"])
+    def test_unknown_source_file_with_the_address_fails_and_says_what_to_do(self, tmp_path, text):
+        problems = _cmake_problems(tmp_path, {"src/New/Other.cc": f'const char *a = "{text}";'})
+        assert len(problems) == 1
+        assert "src/New/Other.cc" in problems[0]
+        assert "1" in problems[0]
+        assert "PRIVACY.md" in problems[0]
+
+    def test_updater_constant_kept_in_a_sync_fails(self, tmp_path):
+        text = f'static constexpr auto kRepository = "{TITAN_REPO}";\n'
+        problems = _cmake_problems(tmp_path, {"src/TitanUpdater/TitanUpdater.cc": text})
+        assert len(problems) == 1
+        assert "src/TitanUpdater/TitanUpdater.cc" in problems[0]
+
+    @pytest.mark.parametrize("name", ["src/a/Page.qml", "android/src/org/App.java", "src/a/x.h"])
+    def test_other_source_types_are_counted(self, tmp_path, name):
+        problems = _cmake_problems(tmp_path, {name: "Titan-Dynamics"})
+        assert len(problems) == 1
+        assert name in problems[0]
+
+    def test_other_file_types_are_ignored(self, tmp_path):
+        assert _cmake_problems(tmp_path, {"src/a/notes.txt": "Titan-Dynamics"}) == []
+
+    @pytest.mark.parametrize(
+        ("name", "count"),
+        [
+            ("src/API/QGCCorePlugin.h", 2),
+            ("src/Utilities/Platform/UpdateRepository.cc", 1),
+            ("cmake/CustomOptions.cmake", 1),
+        ],
+    )
+    def test_known_file_with_its_known_count_passes(self, tmp_path, name, count):
+        assert dhh_privacy_scan.TITAN_ADDRESSES[name] == count
+        assert _cmake_problems(tmp_path, {name: "Titan-Dynamics\n" * count}) == []
+
+    @pytest.mark.parametrize("count", [0, 1, 3])
+    def test_known_file_with_another_count_fails_with_both_numbers(self, tmp_path, count):
+        name = "src/API/QGCCorePlugin.h"
+        problems = _cmake_problems(tmp_path, {name: "Titan-Dynamics\n" * count + "int x;"})
+        assert len(problems) == 1
+        assert name in problems[0]
+        assert f"{count} " in problems[0]
+        assert "2" in problems[0]
+
+    def test_table_is_exactly_the_known_files(self):
+        assert set(dhh_privacy_scan.TITAN_ADDRESSES) == {
+            "src/API/QGCCorePlugin.h",
+            "src/Utilities/Platform/UpdateRepository.cc",
+            "cmake/CustomOptions.cmake",
+        }
+
+    @pytest.mark.parametrize(
+        "name", ["src/Deep/Part.cmake", "CMakeLists.txt", "src/New/CMakeLists.txt"]
+    )
+    def test_unknown_cmake_file_with_the_address_fails(self, tmp_path, name):
+        problems = _cmake_problems(tmp_path, {name: 'set(X "Titan-Dynamics")\n'})
+        assert len(problems) == 1
+        assert name in problems[0]
+
+    def test_address_in_a_cmake_comment_counts_too(self, tmp_path):
+        problems = _cmake_problems(
+            tmp_path, {"cmake/Other.cmake": "# forked from Titan-Dynamics\n"}
+        )
+        assert len(problems) == 1
+        assert "cmake/Other.cmake" in problems[0]
+
+    def test_address_after_a_hash_in_a_cmake_string_counts(self, tmp_path):
+        text = 'set(U "https://x/#Titan-Dynamics")\n'
+        assert len(_cmake_problems(tmp_path, {"cmake/Other.cmake": text})) == 1
