@@ -222,6 +222,11 @@ jobs:
             --binary-path "${BINARY_PATH}" --type exe --working-dir "" --build-dir "${BUILD_DIR}" \
             --timeout 60 --expect-archs "" --expected-appimage-update-information ""
 
+      - name: Fail if the executable contains the analytics sender
+        env:
+          BINARY_PATH: ${{ env.BUILD_DIR }}/Release/DHHGroundControl.exe
+        run: python3 "${GITHUB_WORKSPACE}/.github/scripts/dhh_privacy_scan.py" "${BINARY_PATH}"
+
       - name: Create Installer
         working-directory: ${{ env.BUILD_DIR }}
         run: python3 "${GITHUB_WORKSPACE}/.github/scripts/cmake_helper.py" build --target qgc-package --build-type Release
@@ -544,6 +549,11 @@ jobs:
       - name: Delete decoded keystore
         shell: pwsh
         run: Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'release.keystore') -Force -ErrorAction SilentlyContinue
+
+      - name: Fail if the APK contains the analytics sender
+        env:
+          APK_PATH: ${{ env.BUILD_DIR }}/DHHGroundControl.apk
+        run: python3 "${GITHUB_WORKSPACE}/.github/scripts/dhh_privacy_scan.py" "${APK_PATH}"
 
       - name: Upload APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
