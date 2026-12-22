@@ -9,8 +9,9 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE TitanUpdater.cc TitanUpdater.h)
 
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
-# The GitHub repository ("owner/name") that updates and the Help links come from
-set(DHH_UPDATE_REPOSITORY "Titan-Dynamics/TitanGroundControl" CACHE STRING "GitHub repository updates are fetched from")
+# The GitHub repository ("owner/name") that updates and the Help links come from.
+# Defaults to the DHH repository so a build without flags never asks for, or offers, a Titan build.
+set(DHH_UPDATE_REPOSITORY "mrhim08/DHHGroundControl" CACHE STRING "GitHub repository updates are fetched from")
 if(NOT DHH_UPDATE_REPOSITORY MATCHES "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
     message(FATAL_ERROR "DHH_UPDATE_REPOSITORY must be owner/name, got '${DHH_UPDATE_REPOSITORY}'")
 endif()
