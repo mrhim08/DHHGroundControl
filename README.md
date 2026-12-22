@@ -51,7 +51,7 @@ These features are inherited from [Titan Dynamics'](https://github.com/Titan-Dyn
 - **Voice in and out**: optional speech-to-text (Groq Whisper) and spoken replies.
 - **Knows the vehicle**: ArduCopter, ArduPlane, QuadPlane/VTOL and PX4.
 
-Set it up under **Application Settings → DHH AI** (Claude API key required; Groq key optional, for voice). The key is stored unencrypted in the settings file, so do not share that file.
+Set it up under **Application Settings → DHH AI** (Claude API key required; Groq key optional, for voice). On Windows and Android the key is kept in the operating system's key store; on Linux and macOS it stays as plain text in the settings file, so do not share that file there.
 
 ### Fly View
 
