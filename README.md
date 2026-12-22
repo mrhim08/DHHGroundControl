@@ -35,7 +35,7 @@ Notes:
 - **Updates come from this repository.** The Help page checks the DHH releases (`DHH_UPDATE_REPOSITORY`), accepts only `https://github.com/<repo>/releases/download/...` links and requires a valid SHA-256 digest (mandatory on Windows).
 - **Releases** are built by a manually triggered GitHub workflow (`dhh-release.yml`) for Windows and Android, which creates a draft release for the maintainer to publish. The first DHH version is v2.0.0.
 - **Stable build for releases.** Release builds use `QGC_STABLE_BUILD=ON`, which the release workflow checks (v2.0.6 and earlier were Daily builds; v2.1.0, released 2026-12-18, is the first Stable build). Development builds from `dhh-dev.yml` stay Daily builds. The app and organization names are set at configure time (`QGC_APP_NAME`, `QGC_ORG_NAME`), so settings and data are kept apart from QGroundControl and Titan. On its first start the Stable build copies the settings of an earlier DHH Daily build.
-- **No usage statistics.** The Titan base sends anonymous usage statistics to PostHog; DHHGroundControl does not compile that sender, so it sends none (v2.2.0, in development). See [PRIVACY.md](PRIVACY.md).
+- **No usage statistics.** The Titan base sends anonymous usage statistics to PostHog; DHHGroundControl does not compile that sender, so it sends none. See [PRIVACY.md](PRIVACY.md).
 
 The full list of changes is in [CHANGES.md](CHANGES.md).
 
@@ -59,7 +59,7 @@ Set it up under **Application Settings → DHH AI** (Claude API key required; Gr
 - **Toolbar**: a red **Arm / Disarm** button, buttons for your ArduPilot `FLTMODE1`–`FLTMODE6` modes, a messages icon with an unread badge, and every status indicator.
 - **Telemetry panel** of tiles you set up in place: any value as a number or a bar, with caution and warning levels, kept per vehicle type.
 - **Guided action confirmations** in a centered popup, mouse-wheel zoom anchored at the cursor, and camera controls hidden until you turn them on.
-- **Flight summary on disarm** (v2.2.0, in development): after a flight of at least a minute and 100 m, a dialog shows its times, distances, speeds, battery, modes and alerts. It is computed on the device, not saved or sent. On by default; turn it off with "Show a Flight Summary on Disarm" in Fly View settings.
+- **Flight summary on disarm** (from v2.2.0): after a flight of at least a minute and 100 m, a dialog shows its times, distances, speeds, battery, modes and alerts. It is computed on the device, not saved or sent. On by default; turn it off with "Show a Flight Summary on Disarm" in Fly View settings.
 - **Swarms connect quietly**: no dialog to dismiss for each vehicle after the first.
 
 ### Video
