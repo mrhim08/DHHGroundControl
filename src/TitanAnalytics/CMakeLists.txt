@@ -16,7 +16,8 @@ target_sources(${CMAKE_PROJECT_NAME}
         FlightSummary.h
         FlightTracker.cc
         FlightTracker.h
-        TitanAnalytics.cc
+        # DHH sends no usage data: this stands in for TitanAnalytics.cc, which stays in the tree unbuilt
+        ${CMAKE_SOURCE_DIR}/src/DhhPrivacy/TitanAnalyticsOff.cc
         TitanAnalytics.h
 )
 
