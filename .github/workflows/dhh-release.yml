@@ -67,6 +67,9 @@ jobs:
           fetch-tags: true
           persist-credentials: false
 
+      - name: Fail if a file outside the reviewed list uses a network API
+        run: python3 "${GITHUB_WORKSPACE}/.github/scripts/dhh_privacy_scan.py" --source
+
       - name: Validate version
         id: check
         env:

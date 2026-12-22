@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 import zipfile
 from typing import TYPE_CHECKING
 
@@ -12,7 +13,7 @@ from dhh_privacy_scan import main
 if TYPE_CHECKING:
     from pathlib import Path
 
-HOST = b"i." + b"posthog" + b".com"
+HOST = b"posthog" + b".com"
 TOKEN = b"phc" + b"_" + b"aZ09" * 6  # 24 token characters, at least the 20 that count
 SHORT_TOKEN = b"phc" + b"_" + b"a" * 19
 FILLER = b"-" * 64
@@ -48,7 +49,7 @@ class TestPlainFile:
     def test_clean_file_passes(self, tmp_path, capsys):
         path = _write(tmp_path / "app.exe", FILLER + b"posthog" + _utf16(b"posthog") + FILLER)
         assert main([str(path)]) == 0
-        assert "scanned app.exe" in capsys.readouterr().out
+        assert "scanned 'app.exe'" in capsys.readouterr().out
 
     @pytest.mark.parametrize("kind", NEEDLES)
     def test_each_needle_fails_and_is_named(self, tmp_path, capsys, kind):
@@ -90,6 +91,19 @@ class TestPlainFile:
             ]
         )
         assert main([str(_write(tmp_path / "app.exe", data))]) == 0
+
+    @pytest.mark.parametrize("prefix", [b"i.", b"us.i.", b"eu.", b"app.", b"https://"])
+    def test_any_subdomain_of_the_host_fails(self, tmp_path, prefix):
+        assert main([str(_write(tmp_path / "app.exe", FILLER + prefix + HOST + FILLER))]) == 1
+
+    def test_titan_sender_source_is_still_flagged(self, tmp_path, capsys):
+        """Positive control: the sender's own bytes carry the host and the token."""
+        sender = dhh_privacy_scan.REPO_ROOT / dhh_privacy_scan.TITAN_SENDER
+        path = _write(tmp_path / "app.exe", sender.read_bytes())
+        assert main([str(path)]) == 1
+        err = capsys.readouterr().err
+        assert "contains host ASCII" in err
+        assert "contains token ASCII" in err
 
     def test_longer_token_fails(self, tmp_path):
         assert main([str(_write(tmp_path / "app.exe", TOKEN + b"x" * 40))]) == 1
@@ -190,3 +204,152 @@ class TestApk:
         entries = {**CLEAN_APK, "lib/x\n::notice::hi.so": HOST}
         assert main([str(_apk(tmp_path / "a.apk", entries))]) == 1
         assert "\n::notice::" not in capsys.readouterr().err
+
+
+REAL_CMAKE = (dhh_privacy_scan.REPO_ROOT / dhh_privacy_scan.TITAN_CMAKE).read_text(encoding="utf-8")
+
+
+def _tree(tmp_path: Path, files: dict[str, str], allowed: list[str], cmake: str = REAL_CMAKE):
+    """Build a small source tree and allowlist; return (root, allowlist)."""
+    files = {**files, dhh_privacy_scan.TITAN_CMAKE: cmake}
+    for name, text in files.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    (tmp_path / "android/src").mkdir(parents=True, exist_ok=True)
+    allowlist = tmp_path / "allow.txt"
+    allowlist.write_text("# reviewed\n" + "\n".join(allowed) + "\n", encoding="utf-8")
+    return tmp_path, allowlist
+
+
+SENDER = "src/Net/Sender.cc"
+API_SAMPLES = {
+    "QNetworkAccessManager": "QNetworkAccessManager m;",
+    "QNetworkRequest": "QNetworkRequest r;",
+    "QRestAccessManager": "QRestAccessManager m;",
+    "XMLHttpRequest": "var r = new XMLHttpRequest;",
+    "QWebSocket": "QWebSocket s;",
+    "QSslSocket": "QSslSocket s;",
+    "QTcpSocket": "QTcpSocket s;",
+    "QUdpSocket": "QUdpSocket s;",
+    "WebView": "WebEngineView { }",
+    "HttpURLConnection": "HttpURLConnection c = null;",
+    "okhttp": "import okhttp3.OkHttpClient; // okhttp3",
+    "java.net.URL": "java.net.URL u;",
+    "libcurl": "curl_easy_init();",
+    "WinHTTP/WinInet": "#include <WinHttp.h>",
+    "QGCNetworkClient": "QGCNetworkClient c;",
+    "QGCFileDownload": "QGCFileDownload d;",
+    "QGCCachedFileDownload": "QGCCachedFileDownload d;",
+}
+
+
+class TestSourceCheck:
+    def test_real_tree_passes(self, capsys):
+        assert main(["--source"]) == 0
+        assert "reviewed" in capsys.readouterr().out
+
+    def test_no_argument_is_a_usage_error(self):
+        with pytest.raises(SystemExit) as exc:
+            main([])
+        assert exc.value.code == 2
+
+    def test_every_api_has_a_sample(self):
+        assert set(API_SAMPLES) == set(dhh_privacy_scan.NETWORK_APIS)
+
+    def test_reviewed_file_passes(self, tmp_path):
+        root, allow = _tree(tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER])
+        assert dhh_privacy_scan.check_sources(root, allow) == []
+
+    @pytest.mark.parametrize("api", API_SAMPLES)
+    def test_new_file_using_an_api_fails_and_names_it(self, tmp_path, api):
+        files = {SENDER: "QNetworkRequest r;", "src/New/Other.cc": API_SAMPLES[api]}
+        root, allow = _tree(tmp_path, files, [SENDER])
+        problems = dhh_privacy_scan.check_sources(root, allow)
+        assert len(problems) == 1
+        assert "src/New/Other.cc" in problems[0]
+        assert api in problems[0]
+        assert "PRIVACY.md" in problems[0]
+
+    @pytest.mark.parametrize(
+        "name", ["src/a/Page.qml", "android/src/org/App.java", "src/a/x.js", "src/a/y.h"]
+    )
+    def test_qml_js_java_and_headers_are_walked(self, tmp_path, name):
+        files = {SENDER: "QNetworkRequest r;", name: "XMLHttpRequest QNetworkRequest"}
+        root, allow = _tree(tmp_path, files, [SENDER])
+        assert name in dhh_privacy_scan.check_sources(root, allow)[0]
+
+    def test_unrelated_file_types_are_ignored(self, tmp_path):
+        files = {SENDER: "QNetworkRequest r;", "src/a/notes.txt": "QNetworkRequest"}
+        root, allow = _tree(tmp_path, files, [SENDER])
+        assert dhh_privacy_scan.check_sources(root, allow) == []
+
+    def test_entry_for_a_missing_file_fails(self, tmp_path):
+        root, allow = _tree(tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER, "src/Gone.cc"])
+        problems = dhh_privacy_scan.check_sources(root, allow)
+        assert len(problems) == 1
+        assert "src/Gone.cc" in problems[0]
+
+    def test_entry_for_a_file_that_no_longer_matches_fails(self, tmp_path):
+        files = {SENDER: "QNetworkRequest r;", "src/Quiet.cc": "int x;"}
+        root, allow = _tree(tmp_path, files, [SENDER, "src/Quiet.cc"])
+        problems = dhh_privacy_scan.check_sources(root, allow)
+        assert len(problems) == 1
+        assert "src/Quiet.cc" in problems[0]
+
+    def test_empty_allowlist_fails(self, tmp_path, capsys):
+        root, allow = _tree(tmp_path, {SENDER: "QNetworkRequest r;"}, [])
+        with pytest.raises(dhh_privacy_scan.ScanError, match="empty"):
+            dhh_privacy_scan.check_sources(root, allow)
+
+    def test_no_source_file_fails(self, tmp_path):
+        root, allow = _tree(tmp_path, {}, [SENDER])
+        with pytest.raises(dhh_privacy_scan.ScanError, match="nothing was checked"):
+            dhh_privacy_scan.check_sources(root, allow)
+
+    def test_missing_source_dir_fails(self, tmp_path):
+        with pytest.raises(dhh_privacy_scan.ScanError, match="not found"):
+            dhh_privacy_scan.check_sources(tmp_path, tmp_path / "allow.txt")
+
+    @pytest.mark.skipif(sys.platform == "win32", reason="Windows file names cannot hold a newline")
+    def test_file_name_cannot_inject_a_workflow_command(self, tmp_path):
+        files = {SENDER: "QNetworkRequest r;", "src/x\n::notice::hi.cc": "QNetworkRequest r;"}
+        root, allow = _tree(tmp_path, files, [SENDER])
+        assert "\n::notice::" not in dhh_privacy_scan.check_sources(root, allow)[0]
+
+    def test_real_cmake_passes_and_off_file_does_not_match(self, tmp_path):
+        assert "TitanAnalyticsOff.cc" in REAL_CMAKE
+        root, allow = _tree(tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER])
+        assert dhh_privacy_scan.check_sources(root, allow) == []
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "TitanAnalytics.cc",
+            "${CMAKE_SOURCE_DIR}/src/TitanAnalytics/TitanAnalytics.cc",
+            '"TitanAnalytics.cc"',
+        ],
+    )
+    def test_titan_sender_added_back_to_cmake_fails(self, tmp_path, line):
+        cmake = REAL_CMAKE.replace(
+            "        TitanAnalytics.h\n", f"        {line}\n        TitanAnalytics.h\n"
+        )
+        assert cmake != REAL_CMAKE
+        root, allow = _tree(tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER], cmake)
+        problems = dhh_privacy_scan.check_sources(root, allow)
+        assert len(problems) == 1
+        assert "TitanAnalytics.cc" in problems[0]
+
+    def test_titan_sender_named_only_in_a_comment_passes(self, tmp_path):
+        cmake = REAL_CMAKE + "# TitanAnalytics.cc stays unbuilt\n"
+        root, allow = _tree(tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER], cmake)
+        assert dhh_privacy_scan.check_sources(root, allow) == []
+
+    def test_allowlist_is_sorted_and_lists_the_titan_sender(self):
+        entries = [
+            s
+            for line in dhh_privacy_scan.ALLOWLIST.read_text(encoding="utf-8").splitlines()
+            if (s := line.strip()) and not s.startswith("#")
+        ]
+        assert entries == sorted(entries)
+        assert len(entries) == len(set(entries))
+        assert dhh_privacy_scan.TITAN_SENDER in entries

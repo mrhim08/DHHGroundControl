@@ -65,6 +65,9 @@ jobs:
           fetch-tags: true
           persist-credentials: false
 
+      - name: Fail if a file outside the reviewed list uses a network API
+        run: python3 "${GITHUB_WORKSPACE}/.github/scripts/dhh_privacy_scan.py" --source
+
       # cmake/modules/Git.cmake reads the app version from `git describe`. Without a reachable v* tag it falls back to
       # v0.0.0, and on a tagged commit the build would carry the release version and the same Android versionCode.
       - name: Require a reachable version tag and a commit past it
