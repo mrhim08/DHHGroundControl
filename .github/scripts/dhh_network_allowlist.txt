@@ -1,0 +1,104 @@
+# Files under src/ and android/src/ that use a network API. PRIVACY.md describes what the app sends.
+# Every file listed here was read on 2026-12-22 to see what it sends: 73 at commit 93b0f3fd1, and 16 more that
+# were added when the scan learned more APIs. Four of them use a network API only in a limited way:
+# UdpForwarder.cc sends RTCM to an IP address and port the user sets (off by default, takes an IP only, no
+# name lookup); SignalHandler.cc includes <sys/socket.h> only for an internal AF_UNIX socketpair;
+# MockVideoStreamServer.cc streams a test video on 127.0.0.1 and exists only in Debug builds;
+# QtMultimediaReceiver.h only forward-declares QMediaPlayer.
+# dhh_privacy_scan.py --source fails for a file that uses a network API and is not listed, and for an entry
+# whose file is gone or uses none. To add a file: review what it sends, update PRIVACY.md, then list it.
+# One path per line, relative to the repository root, sorted.
+#
+# src/TitanAnalytics/TitanAnalytics.cc is Titan's PostHog sender. It is present but not compiled:
+# src/TitanAnalytics/CMakeLists.txt builds src/DhhPrivacy/TitanAnalyticsOff.cc in its place. The source
+# check also fails if any CMakeLists.txt or *.cmake file lists TitanAnalytics.cc as a source, or if
+# src/TitanUpdater/CMakeLists.txt does not default DHH_UPDATE_REPOSITORY to this project's repository.
+src/ADSB/ADSBTCPLink.cc
+src/ADSB/ADSBTCPLink.h
+src/AI/AIChatController.cc
+src/AI/AIChatController.h
+src/AutoPilotPlugins/APM/APMAirframeComponentController.cc
+src/AutoPilotPlugins/Common/ESP8266Component.qml
+src/Camera/VehicleCameraControl.cc
+src/Camera/VehicleCameraControl.h
+src/Comms/Bluetooth/BluetoothBleWorker.cc
+src/Comms/Bluetooth/BluetoothBleWorker.h
+src/Comms/Bluetooth/BluetoothClassicWorker.cc
+src/Comms/Bluetooth/BluetoothClassicWorker.h
+src/Comms/Bluetooth/BluetoothConfiguration.cc
+src/Comms/Bluetooth/BluetoothConfiguration.h
+src/Comms/Bluetooth/BluetoothLink.cc
+src/Comms/Bluetooth/BluetoothWorker.cc
+src/Comms/Bluetooth/BluetoothWorker.h
+src/Comms/TCPLink.cc
+src/Comms/TCPLink.h
+src/Comms/UDPLink.cc
+src/Comms/UDPLink.h
+src/FirmwarePlugin/APM/APMFirmwarePlugin.cc
+src/FirmwarePlugin/FirmwarePlugin.cc
+src/GPS/Core/Transport/TCPGPSTransport.cc
+src/GPS/Core/Transport/TCPGPSTransport.h
+src/GPS/Core/Transport/UDPGPSTransport.cc
+src/GPS/Core/Transport/UDPGPSTransport.h
+src/GPS/Corrections/GPSCorrectionManager.h
+src/GPS/Corrections/RTCMUdpInput.cc
+src/GPS/Corrections/RTCMUdpInput.h
+src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc
+src/GPS/NTRIP/HTTP/NTRIPHttpSession.cc
+src/GPS/NTRIP/HTTP/NTRIPHttpSession.h
+src/GeoMap/SurfacePatchModel.h
+src/GeoMap/TerrariumTileFetcher.cc
+src/GeoMap/TerrariumTileFetcher.h
+src/GeoMap/TileImageSource.cc
+src/GeoMap/TileImageSource.h
+src/QtLocationPlugin/QGCCachedTileSet.cpp
+src/QtLocationPlugin/QGCCachedTileSet.h
+src/QtLocationPlugin/QGeoMapReplyQGC.cpp
+src/QtLocationPlugin/QGeoMapReplyQGC.h
+src/QtLocationPlugin/QGeoServiceProviderPluginQGC.cpp
+src/QtLocationPlugin/QGeoTileFetcherQGC.cpp
+src/QtLocationPlugin/QGeoTileFetcherQGC.h
+src/QtLocationPlugin/QGeoTiledMappingManagerEngineQGC.cpp
+src/QtLocationPlugin/QGeoTiledMappingManagerEngineQGC.h
+src/Terrain/Providers/TerrainQueryCopernicus.cc
+src/Terrain/TerrainQueryInterface.cc
+src/Terrain/TerrainQueryInterface.h
+src/Terrain/TerrainTileManager.cc
+src/Terrain/TerrainTileManager.h
+src/TitanAdsb/AdsbInternetSource.cc
+src/TitanAdsb/AdsbInternetSource.h
+src/TitanAnalytics/TitanAnalytics.cc
+src/TitanAnalytics/TitanAnalytics.h
+src/TitanMap3D/Map3DTileLoader.cc
+src/TitanMap3D/Map3DTileLoader.h
+src/TitanUpdater/TitanUpdater.cc
+src/TitanUpdater/TitanUpdater.h
+src/Utilities/Network/Client/QGCNetworkClient.cc
+src/Utilities/Network/Client/QGCNetworkClient.h
+src/Utilities/Network/IO/UdpForwarder.cc
+src/Utilities/Network/IO/UdpForwarder.h
+src/Utilities/Network/QGCCachedFileDownload.cc
+src/Utilities/Network/QGCCachedFileDownload.h
+src/Utilities/Network/QGCFileDownload.cc
+src/Utilities/Network/QGCFileDownload.h
+src/Utilities/Network/QGCNetworkHelper.cc
+src/Utilities/Network/QGCNetworkHelper.h
+src/Utilities/Platform/SignalHandler.cc
+src/Utilities/QGCVersionCheck.cc
+src/Vehicle/ComponentInformation/ComponentInformationManager.cc
+src/Vehicle/ComponentInformation/ComponentInformationManager.h
+src/Vehicle/ComponentInformation/ComponentInformationTranslation.cc
+src/Vehicle/ComponentInformation/ComponentInformationTranslation.h
+src/Vehicle/ComponentInformation/RequestMetaDataTypeStateMachine.cc
+src/Vehicle/MAVLinkLogManager.cc
+src/Vehicle/MAVLinkLogManager.h
+src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc
+src/Vehicle/VehicleSetup/FirmwareUpgradeController.h
+src/VideoManager/VideoReceiver/GStreamer/GstSourceFactory.cc
+src/VideoManager/VideoReceiver/GStreamer/MockVideoStreamServer.cc
+src/VideoManager/VideoReceiver/QtMultimedia/QtMultimediaReceiver.cc
+src/VideoManager/VideoReceiver/QtMultimedia/QtMultimediaReceiver.h
+src/Viewer3D/Viewer3DTileQuery.cc
+src/Viewer3D/Viewer3DTileQuery.h
+src/Viewer3D/Viewer3DTileReply.cc
+src/Viewer3D/Viewer3DTileReply.h
