@@ -6,8 +6,13 @@ Binary mode (paths): looks for the PostHog host and a PostHog project token in A
 decompressed and scanned. A missing file, an empty file, or an APK with no ``.so`` entry fails.
 The matched text is never printed, only the file, the entry and the kind of needle.
 
-Source mode (--source): fails when a file under src/ or android/src/ uses a network API and is not in the reviewed
-list dhh_network_allowlist.txt, when a list entry no longer matches, or when the TitanAnalytics sender is compiled.
+Source mode (--source) fails when:
+- a file under src/ or android/src/ uses a network API and is not in the reviewed list dhh_network_allowlist.txt,
+  or a list entry no longer matches;
+- src/TitanUpdater/CMakeLists.txt does not default DHH_UPDATE_REPOSITORY to this project's repository, so a build
+  made without the flag would ask another repository for updates;
+- any CMakeLists.txt or *.cmake file (root, src, test, cmake, android, custom-example, tools, deploy) lists
+  TitanAnalytics.cc outside a comment, which would build the analytics sender.
 """
 
 from __future__ import annotations
@@ -66,17 +71,51 @@ NETWORK_APIS: dict[str, re.Pattern[str]] = {
     "WebView": re.compile(r"\b(?:WebView|WebEngineView|QWebEngine\w*)\b"),
     "HttpURLConnection": re.compile(r"\bHttpURLConnection\b"),
     "okhttp": re.compile(r"\bokhttp"),
-    "java.net.URL": re.compile(r"\bjava\.net\.URL\b"),
+    "java.net": re.compile(r"\bjava\.net\."),
     "libcurl": re.compile(r"\bcurl_easy_\w+|<curl/curl\.h>"),
     "WinHTTP/WinInet": re.compile(r"(?i)\b(?:winhttp|wininet)\b|\bInternetOpen\w*\b"),
     "QGCNetworkClient": re.compile(r"\bQGCNetworkClient\b"),
     "QGCFileDownload": re.compile(r"\bQGCFileDownload\b"),
     "QGCCachedFileDownload": re.compile(r"\bQGCCachedFileDownload\b"),
+    "WebSocket (QML)": re.compile(r"\bWebSocket\s*\{|\bimport\s+QtWebSockets\b"),
+    "QDnsLookup": re.compile(r"\bQDnsLookup\b"),
+    "QHostInfo": re.compile(r"\bQHostInfo\b"),
+    "QOAuth": re.compile(r"\bQOAuth\w*"),
+    "QMqtt": re.compile(r"\bQMqtt\w*"),
+    "QGrpc": re.compile(r"\bQGrpc\w*"),
+    "QTcpServer": re.compile(r"\bQTcpServer\b"),
+    "QHttpServer": re.compile(r"\bQHttpServer\w*"),
+    "android.net.http": re.compile(r"\bandroid\.net\.http\b"),
+    "DownloadManager": re.compile(r"\bDownloadManager\b"),
+    "MediaPlayer": re.compile(r"\bQMediaPlayer\b|\bMediaPlayer\s*\{"),
+    # Element names inside a string or after "!" in a pipeline; a bare word such as a variable does not count
+    "GStreamer network element": re.compile(
+        r"(?:[\"']|\s!\s+)(?:rtspsrc|rtspclientsink|udpsrc|udpsink|multiudpsink|tcpclientsrc|tcpclientsink"
+        r"|tcpserversrc|tcpserversink|souphttpsrc|curlhttpsrc|uridecodebin3?|playbin3?|webrtcbin"
+        r"|srt(?:client|server)?(?:src|sink)|rtmp2?(?:src|sink))(?![\w-])"
+    ),
+    "QBluetooth": re.compile(r"\bQBluetooth\w*"),
+    "UdpForwarder": re.compile(r"\bUdpForwarder\b"),
+    "raw socket header": re.compile(
+        r"(?i)<(?:winsock2\.h|ws2tcpip\.h|sys/socket\.h|netinet/in\.h|arpa/inet\.h|netdb\.h)>"
+    ),
+    # "amplitude" alone is a physics and animation word, so only the SDK's own names count
+    "crash or analytics SDK": re.compile(
+        r"(?i)\b(?:sentry|crashpad|breakpad|firebase|crashlytics|mixpanel|countly|matomo)(?![a-z0-9])"
+        r"|\bcom\.amplitude\b|\bAmplitudeClient\b"
+    ),
 }
 TITAN_SENDER = "src/TitanAnalytics/TitanAnalytics.cc"
 TITAN_CMAKE = "src/TitanAnalytics/CMakeLists.txt"
 # TitanAnalytics.cc but not TitanAnalyticsOff.cc
 TITAN_SOURCE = re.compile(r"(?<![A-Za-z0-9_])TitanAnalytics\.cc\b")
+UPDATE_CMAKE = "src/TitanUpdater/CMakeLists.txt"
+UPDATE_REPOSITORY = "mrhim08/DHHGroundControl"
+UPDATE_DEFAULT = re.compile(r'(?i:\bset)\s*\(\s*DHH_UPDATE_REPOSITORY\s+"?([^"\s)]+)"?\s+CACHE\b')
+# Project CMake files: the root, then these folders. Local build folders at the root are not entered
+CMAKE_DIRS = ("src", "test", "cmake", "android", "custom-example", "tools", "deploy")
+# Inside those folders, a local virtualenv or checkout holds other people's CMake files
+CMAKE_SKIP_DIRS = {".venv", "venv", "node_modules", ".git"}
 
 
 class ScanError(Exception):
@@ -206,8 +245,46 @@ def read_allowlist(path: Path) -> set[str]:
     return entries
 
 
+def _read_cmake(root: Path, name: str) -> str:
+    """Return a CMake file's text without its # comments."""
+    try:
+        text = (root / name).read_text(encoding="utf-8", errors="replace")
+    except OSError as exc:
+        raise ScanError(
+            f"{_safe(name)}: cannot read ({exc.strerror or type(exc).__name__})"
+        ) from exc
+    return re.sub(r"#.*", "", text)
+
+
+def cmake_files(root: Path) -> list[str]:
+    """Return the relative paths of the project's CMakeLists.txt and *.cmake files, sorted."""
+    found = [p for p in root.iterdir() if p.is_file()]
+    for directory in CMAKE_DIRS:
+        for folder, subfolders, names in os.walk(root / directory):
+            subfolders[:] = [s for s in subfolders if s not in CMAKE_SKIP_DIRS]
+            found.extend(Path(folder, name) for name in names)
+    return sorted(
+        p.relative_to(root).as_posix()
+        for p in found
+        if p.name == "CMakeLists.txt" or p.suffix.lower() == ".cmake"
+    )
+
+
+def check_update_default(root: Path) -> list[str]:
+    """Return an error when the updater's default repository is not this project's."""
+    defaults = set(UPDATE_DEFAULT.findall(_read_cmake(root, UPDATE_CMAKE)))
+    if defaults == {UPDATE_REPOSITORY}:
+        return []
+    found = ", ".join(sorted(map(_safe, defaults))) or "no default"
+    return [
+        f"{_safe(UPDATE_CMAKE)}: DHH_UPDATE_REPOSITORY has {found} instead of {UPDATE_REPOSITORY}. "
+        "A build made without the flag then asks another repository for updates and can install "
+        f'its build. Set it with set(DHH_UPDATE_REPOSITORY "{UPDATE_REPOSITORY}" CACHE STRING ...)'
+    ]
+
+
 def check_sources(root: Path = REPO_ROOT, allowlist: Path = ALLOWLIST) -> list[str]:
-    """Return one error line per unreviewed file, stale list entry, or compiled Titan sender."""
+    """Return one error line per unreviewed file, stale list entry, wrong update default or built sender."""
     used, walked = source_apis(root)
     if walked == 0:
         raise ScanError("no source file was found under src/ or android/src/, nothing was checked")
@@ -223,17 +300,19 @@ def check_sources(root: Path = REPO_ROOT, allowlist: Path = ALLOWLIST) -> list[s
         "Remove the entry"
         for name in sorted(allowed - used.keys())
     )
-    try:
-        cmake = (root / TITAN_CMAKE).read_text(encoding="utf-8", errors="replace")
-    except OSError as exc:
-        raise ScanError(
-            f"{_safe(TITAN_CMAKE)}: cannot read ({exc.strerror or type(exc).__name__})"
-        ) from exc
-    if TITAN_SOURCE.search(re.sub(r"#.*", "", cmake)):
-        problems.append(
-            f"{_safe(TITAN_CMAKE)}: lists {_safe(TITAN_SENDER)} as a source, so the analytics sender is built"
-        )
-    print(f"checked {walked} source files, {len(used)} use a network API, {len(allowed)} reviewed")
+    problems.extend(check_update_default(root))
+    cmake_names = cmake_files(root)
+    if TITAN_CMAKE not in cmake_names:
+        raise ScanError(f"{_safe(TITAN_CMAKE)}: cannot read (file not found)")
+    for name in cmake_names:
+        if TITAN_SOURCE.search(_read_cmake(root, name)):
+            problems.append(
+                f"{_safe(name)}: lists {_safe(TITAN_SENDER)} as a source, so the analytics sender is built"
+            )
+    print(
+        f"checked {walked} source files, {len(used)} use a network API, {len(allowed)} reviewed, "
+        f"{len(cmake_names)} CMake files"
+    )
     return problems
 
 

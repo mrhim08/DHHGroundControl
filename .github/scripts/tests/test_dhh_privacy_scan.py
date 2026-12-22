@@ -209,9 +209,30 @@ class TestApk:
 REAL_CMAKE = (dhh_privacy_scan.REPO_ROOT / dhh_privacy_scan.TITAN_CMAKE).read_text(encoding="utf-8")
 
 
-def _tree(tmp_path: Path, files: dict[str, str], allowed: list[str], cmake: str = REAL_CMAKE):
-    """Build a small source tree and allowlist; return (root, allowlist)."""
-    files = {**files, dhh_privacy_scan.TITAN_CMAKE: cmake}
+UPDATER_CMAKE = "src/TitanUpdater/CMakeLists.txt"
+DHH_REPO = "mrhim08/DHHGroundControl"
+TITAN_REPO = "Titan-Dynamics/TitanGroundControl"
+
+
+def _updater(repo: str) -> str:
+    return (
+        f'set(DHH_UPDATE_REPOSITORY "{repo}" CACHE STRING "GitHub repository updates come from")\n'
+    )
+
+
+def _tree(
+    tmp_path: Path,
+    files: dict[str, str],
+    allowed: list[str],
+    cmake: str | None = REAL_CMAKE,
+    updater: str | None = _updater(DHH_REPO),
+):
+    """Build a small source tree and allowlist; return (root, allowlist). None leaves a file out."""
+    files = {**files}
+    if cmake is not None:
+        files[dhh_privacy_scan.TITAN_CMAKE] = cmake
+    if updater is not None:
+        files[UPDATER_CMAKE] = updater
     for name, text in files.items():
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text(text, encoding="utf-8")
@@ -234,12 +255,96 @@ API_SAMPLES = {
     "WebView": "WebEngineView { }",
     "HttpURLConnection": "HttpURLConnection c = null;",
     "okhttp": "import okhttp3.OkHttpClient; // okhttp3",
-    "java.net.URL": "java.net.URL u;",
+    "java.net": "java.net.Socket s;",
     "libcurl": "curl_easy_init();",
     "WinHTTP/WinInet": "#include <WinHttp.h>",
     "QGCNetworkClient": "QGCNetworkClient c;",
     "QGCFileDownload": "QGCFileDownload d;",
     "QGCCachedFileDownload": "QGCCachedFileDownload d;",
+    "WebSocket (QML)": "WebSocket { url: u }",
+    "QDnsLookup": "QDnsLookup d;",
+    "QHostInfo": "QHostInfo::lookupHost(h, this, s);",
+    "QOAuth": "QOAuth2AuthorizationCodeFlow f;",
+    "QMqtt": "QMqttClient c;",
+    "QGrpc": "QGrpcHttp2Channel c;",
+    "QTcpServer": "QTcpServer s;",
+    "QHttpServer": "QHttpServer s;",
+    "android.net.http": "import android.net.http.HttpResponseCache;",
+    "DownloadManager": "DownloadManager m = null;",
+    "MediaPlayer": "QMediaPlayer p;",
+    "GStreamer network element": 'gst_element_factory_make("udpsrc", "s");',
+    "QBluetooth": "QBluetoothSocket s;",
+    "UdpForwarder": "UdpForwarder f;",
+    "raw socket header": "#include <sys/socket.h>",
+    "crash or analytics SDK": "import io.sentry.Sentry;",
+}
+
+# Further spellings that must match, and near misses that must not, per pattern
+GST_ELEMENTS = [
+    *("rtspsrc", "udpsrc", "udpsink", "tcpclientsrc", "tcpclientsink", "souphttpsrc"),
+    *("curlhttpsrc", "uridecodebin", "uridecodebin3", "playbin", "playbin3", "webrtcbin"),
+    *("rtspclientsink", "srtsrc", "srtsink", "rtmpsrc", "rtmpsink"),
+]
+RAW_HEADERS = ["winsock2.h", "ws2tcpip.h", "sys/socket.h", "netinet/in.h", "arpa/inet.h"]
+RAW_HEADERS += ["netdb.h", "WinSock2.h"]
+MATCHES = {
+    "WebSocket (QML)": ["WebSocket {", "WebSocket{", "import QtWebSockets 1.1"],
+    "QOAuth": ["QOAuth1 a;", "QOAuthHttpServerReplyHandler h;"],
+    "MediaPlayer": ["MediaPlayer { source: s }", "QMediaPlayer *p;"],
+    "java.net": ["java.net.URL u;", "java.net.HttpURLConnection c;", "import java.net.*;"],
+    "GStreamer network element": [
+        *(f'"{element}"' for element in GST_ELEMENTS),
+        '"udpsrc port=5600 ! application/x-rtp"',
+        'QStringLiteral("%1 ! udpsink host=%2")',
+    ],
+    "raw socket header": [f"#include <{header}>" for header in RAW_HEADERS],
+    "crash or analytics SDK": [
+        "import com.google.firebase.crashlytics.FirebaseCrashlytics;",
+        "#include <client/crashpad_client.h>",
+        '"breakpad"',
+        "Sentry.init();",
+        "import com.mixpanel.android.mpmetrics.MixpanelAPI;",
+        "Countly.sharedInstance();",
+        "Matomo m;",
+        "com.amplitude.Amplitude",
+        "AmplitudeClient c;",
+    ],
+}
+NEAR_MISSES = {
+    "WebSocket (QML)": ["WebSocketHelper { }", "property string webSocketUrl", "import QtWebView"],
+    "QHostInfo": ["QBluetoothHostInfo info;", "QHostInfoCache c;", "MyQHostInfo i;"],
+    "QOAuth": ["QAuthenticator a;", "OAuthToken t;"],
+    "QMqtt": ["MyQMqtt q;", "an MQTT client"],
+    "QGrpc": ["gRPC", "XQGrpc g;"],
+    "QTcpServer": ["QTcpServerHelper s;", "QSslServer s;"],
+    "QHttpServer": ["QHttpSomething s;", "MyQHttpServer s;"],
+    "java.net": ["java.network.x", "myjava.net.x", "javanet"],
+    "android.net.http": ["import android.net.Uri;", "android.net.httpx"],
+    "DownloadManager": ["QGCDownloadManager d;", "FirmwareDownloadManagerX x;"],
+    "MediaPlayer": ["AudioMediaPlayer { }", "mediaPlayer.stop()", "QMediaPlayerHelper h;"],
+    "GStreamer network element": [
+        "// the udpsrc element",
+        '"rtpjitterbuffer"',
+        '"udpsrcfoo"',
+        "if (!playbin) {",
+        '"playbin-like"',
+        '"uridecodebin3x"',
+        "int udpsink = 0;",
+    ],
+    "QBluetooth": ["Bluetooth link", "XQBluetoothUuid u;"],
+    "UdpForwarder": ["UdpForwarderMock m;", "MyUdpForwarder m;"],
+    "raw socket header": [
+        "<sys/socketvar.h>",
+        "// sys/socket.h",
+        "<QtNetwork/QHostAddress>",
+        "#include <netinet/tcp.h>",
+    ],
+    "crash or analytics SDK": [
+        "double amplitude = 1;",
+        "easing.amplitude: 3.0",
+        "sentryless",
+        "int countlyx;",
+    ],
 }
 
 
@@ -255,6 +360,18 @@ class TestSourceCheck:
 
     def test_every_api_has_a_sample(self):
         assert set(API_SAMPLES) == set(dhh_privacy_scan.NETWORK_APIS)
+
+    @pytest.mark.parametrize(
+        ("api", "text"), [(api, text) for api, texts in MATCHES.items() for text in texts]
+    )
+    def test_further_spellings_match(self, api, text):
+        assert dhh_privacy_scan.NETWORK_APIS[api].search(text)
+
+    @pytest.mark.parametrize(
+        ("api", "text"), [(api, text) for api, texts in NEAR_MISSES.items() for text in texts]
+    )
+    def test_near_misses_do_not_match(self, api, text):
+        assert not dhh_privacy_scan.NETWORK_APIS[api].search(text)
 
     def test_reviewed_file_passes(self, tmp_path):
         root, allow = _tree(tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER])
@@ -353,3 +470,148 @@ class TestSourceCheck:
         assert entries == sorted(entries)
         assert len(entries) == len(set(entries))
         assert dhh_privacy_scan.TITAN_SENDER in entries
+
+
+def _cmake_problems(tmp_path: Path, files: dict[str, str]) -> list[str]:
+    root, allow = _tree(tmp_path, {SENDER: "QNetworkRequest r;", **files}, [SENDER])
+    return dhh_privacy_scan.check_sources(root, allow)
+
+
+class TestUpdateDefault:
+    def test_dhh_default_passes(self, tmp_path):
+        root, allow = _tree(tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER])
+        assert dhh_privacy_scan.check_sources(root, allow) == []
+
+    def test_titan_default_fails_and_says_what_to_do(self, tmp_path):
+        root, allow = _tree(
+            tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER], updater=_updater(TITAN_REPO)
+        )
+        problems = dhh_privacy_scan.check_sources(root, allow)
+        assert len(problems) == 1
+        assert UPDATER_CMAKE in problems[0]
+        assert TITAN_REPO in problems[0]
+        assert DHH_REPO in problems[0]
+
+    def test_other_default_fails(self, tmp_path):
+        root, allow = _tree(
+            tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER], updater=_updater("a/b")
+        )
+        assert len(dhh_privacy_scan.check_sources(root, allow)) == 1
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "project(x)\n",
+            "",
+            f'# set(DHH_UPDATE_REPOSITORY "{DHH_REPO}" CACHE STRING "x")\n',
+            f'option(DHH_UPDATE_REPOSITORY "{DHH_REPO}")\n',
+        ],
+    )
+    def test_no_set_line_fails(self, tmp_path, text):
+        root, allow = _tree(tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER], updater=text)
+        problems = dhh_privacy_scan.check_sources(root, allow)
+        assert len(problems) == 1
+        assert "DHH_UPDATE_REPOSITORY" in problems[0]
+
+    def test_titan_default_after_a_comment_with_the_dhh_one_fails(self, tmp_path):
+        comment = f'# set(DHH_UPDATE_REPOSITORY "{DHH_REPO}" CACHE STRING "x")\n'
+        root, allow = _tree(
+            tmp_path,
+            {SENDER: "QNetworkRequest r;"},
+            [SENDER],
+            updater=comment + _updater(TITAN_REPO),
+        )
+        assert len(dhh_privacy_scan.check_sources(root, allow)) == 1
+
+    def test_two_set_lines_one_of_them_titan_fails(self, tmp_path):
+        text = _updater(DHH_REPO) + _updater(TITAN_REPO)
+        root, allow = _tree(tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER], updater=text)
+        assert len(dhh_privacy_scan.check_sources(root, allow)) == 1
+
+    def test_trailing_comment_and_other_case_of_set_pass(self, tmp_path):
+        text = f'SET( DHH_UPDATE_REPOSITORY "{DHH_REPO}" CACHE STRING "x") # updates\n'
+        root, allow = _tree(tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER], updater=text)
+        assert dhh_privacy_scan.check_sources(root, allow) == []
+
+    def test_missing_file_is_an_error(self, tmp_path):
+        root, allow = _tree(tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER], updater=None)
+        with pytest.raises(dhh_privacy_scan.ScanError, match="cannot read"):
+            dhh_privacy_scan.check_sources(root, allow)
+
+    def test_main_reports_it_and_exits_1(self, tmp_path, monkeypatch, capsys):
+        root, allow = _tree(
+            tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER], updater=_updater(TITAN_REPO)
+        )
+        check = dhh_privacy_scan.check_sources
+        monkeypatch.setattr(dhh_privacy_scan, "check_sources", lambda: check(root, allow))
+        assert main(["--source"]) == 1
+        assert "::error::" in capsys.readouterr().err
+
+
+class TestCmakeFiles:
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "src/CMakeLists.txt",
+            "CMakeLists.txt",
+            "cmake/Sender.cmake",
+            "src/Deep/Er/Part.cmake",
+            "test/CMakeLists.txt",
+            "android/CMakeLists.txt",
+            "custom-example/CMakeLists.txt",
+            "tools/helper.cmake",
+            "deploy/CMakeLists.txt",
+            "Local.cmake",
+        ],
+    )
+    def test_sender_in_any_cmake_file_fails_and_names_it(self, tmp_path, name):
+        text = "target_sources(x PRIVATE TitanAnalytics.cc)\n"
+        problems = _cmake_problems(tmp_path, {name: text})
+        assert len(problems) == 1
+        assert name in problems[0]
+        assert "TitanAnalytics.cc" in problems[0]
+
+    def test_comment_only_passes(self, tmp_path):
+        text = "# TitanAnalytics.cc stays unbuilt\ntarget_sources(x PRIVATE a.cc) # not TitanAnalytics.cc\n"
+        assert _cmake_problems(tmp_path, {"src/CMakeLists.txt": text}) == []
+
+    def test_off_file_only_passes(self, tmp_path):
+        text = "target_sources(x PRIVATE src/DhhPrivacy/TitanAnalyticsOff.cc)\n"
+        assert _cmake_problems(tmp_path, {"src/CMakeLists.txt": text}) == []
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "build/CMakeLists.txt",
+            "build-dhh/CMakeFiles/x.cmake",
+            "build-dhh-rel/CMakeLists.txt",
+            ".dhh-work/x/CMakeLists.txt",
+            ".claude/CMakeLists.txt",
+            "deploy-dhh/CMakeLists.txt",
+            "docs/CMakeLists.txt",
+            "tools/.venv/Lib/site-packages/x/CMakeLists.txt",
+            "src/node_modules/x/a.cmake",
+        ],
+    )
+    def test_local_build_and_virtualenv_directories_are_skipped(self, tmp_path, name):
+        text = "target_sources(x PRIVATE TitanAnalytics.cc)\n"
+        assert _cmake_problems(tmp_path, {name: text}) == []
+
+    @pytest.mark.parametrize("name", ["src/notes.txt", "src/a/Part.cmake.in", "README.md"])
+    def test_other_file_types_are_ignored(self, tmp_path, name):
+        assert _cmake_problems(tmp_path, {name: "TitanAnalytics.cc\n"}) == []
+
+    def test_every_file_with_the_sender_is_named(self, tmp_path):
+        line = "TitanAnalytics.cc\n"
+        problems = _cmake_problems(tmp_path, {"src/CMakeLists.txt": line, "cmake/a.cmake": line})
+        assert len(problems) == 2
+
+    def test_missing_titan_cmake_is_an_error(self, tmp_path):
+        root, allow = _tree(tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER], cmake=None)
+        with pytest.raises(dhh_privacy_scan.ScanError, match="cannot read"):
+            dhh_privacy_scan.check_sources(root, allow)
+
+    def test_summary_counts_the_cmake_files(self, tmp_path, capsys):
+        root, allow = _tree(tmp_path, {SENDER: "QNetworkRequest r;"}, [SENDER])
+        dhh_privacy_scan.check_sources(root, allow)
+        assert "2 CMake files" in capsys.readouterr().out
