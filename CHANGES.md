@@ -188,3 +188,11 @@ Phần thứ hai: key Claude và Groq chuyển từ file cài đặt sang kho kh
 - Đã đo mạng ngày 2026-12-22: chạy app thật trên Windows, bản Debug, mã của nhánh này. File chạy là bản thử dựng từ mã đó, khác bản thường ở: tên app và hồ sơ riêng, có thêm phần ghi máy chủ và điều khiển kịch bản, xe giả được cho bay ngang 5 m/s. Hồ sơ thử riêng (tự kết nối UDP và USB tắt sẵn), xe giả MockLink ArduCopter. Kịch bản: mở app, nối xe, arm, bay 75 giây, disarm, mở trang cài đặt General, Fly View và Help. Ghi máy chủ mà Qt kết nối tới và bảng kết nối TCP/UDP theo tiến trình, khoảng 4500 lần lấy mẫu mỗi lượt. Đối chứng: cùng mã nhưng biên dịch bộ gửi của Titan, địa chỉ đổi sang một máy thu trên cùng máy: máy thu nhận 7 yêu cầu, 8 sự kiện (mở app, trang đang xem, một lỗi QML, arm, disarm). Bản DHH, cùng kịch bản và cùng máy thu: 0 yêu cầu. Chỉ kết nối tới `mt0.google.com` đến `mt3.google.com` (tile bản đồ, HTTP), `firmware.ardupilot.org`, `terrain-ce.suite.auterion.com` và `api.github.com` (bản phát hành mới nhất của `mrhim08/DHHGroundControl`); tất cả đã có trong `PRIVACY.md`.
 - Đã kiểm trong lần chạy đó: bảng tóm tắt chuyến bay hiện khi disarm; khi tắt `showFlightSummary` thì không hiện. Trang General trong file chạy chỉ còn ba nhóm General, Vehicle Preferences, Units; `DhhPrivacyTest` đọc đúng trang đã biên dịch và không thấy "Usage Statistics".
 - Chưa kiểm: chưa thử tay trên Android. Giới hạn của phép đo: một kịch bản trên Windows Debug; không bật AI, NTRIP, ADS-B internet, chuyển tiếp MAVLink, tự kết nối UDP, video, nạp firmware, bản đồ 3D; không có Linux, macOS; tra DNS không được ghi; không có xe PX4, xe thật, Android; kết nối không đi qua Qt mà ngắn hơn khoảng 0,1 giây có thể sót.
+
+## 18. `CLAUDE.md` trỏ tới `DHH_AGENTS.md`
+
+Chỉ đổi tài liệu cho agent, không đổi app; không gắn với bản phát hành nào.
+
+- `CLAUDE.md` của Titan chỉ nạp `AGENTS.md` và `TITAN_AGENTS.md`, nên agent mở repo này phải tự tìm mới thấy quy tắc của DHH, kể cả quy tắc không gửi thống kê. Đoạn mới trỏ tới `DHH_AGENTS.md`, nêu những phần file đó thắng và nhắc quy tắc không gửi thống kê.
+- Không nạp cả file bằng `@`, vì `DHH_AGENTS.md` dài và sẽ chiếm ngữ cảnh ở mọi phiên.
+- `CLAUDE.md` nằm trong "Danh sách móc" của `DHH_AGENTS.md` (155 lên 156 file).
