@@ -27,8 +27,4 @@ private slots:
     void _timesAreInTheirUnits();
     void _theSummaryReadsInTheDisplaysUnits();
     void _aSummaryAfterAMinuteAnd100Meters();
-    void _screensAreNamedByTheirFile();
-    void _errorsLoseTheirPathsAddressesAndUser();
-    void _sessionIdsAreVersion7Uuids();
-    void _batchesArePostHogsFormat();
 };

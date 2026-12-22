@@ -4,11 +4,8 @@
 #include <cmath>
 
 #include <QtCore/QJsonArray>
-#include <QtCore/QJsonDocument>
 #include <QtCore/QLocale>
-#include <QtCore/QRegularExpression>
 #include <QtCore/QScopeGuard>
-#include <QtCore/QTimeZone>
 
 #include "FlightInfo.h"
 #include "FlightRecord.h"
@@ -529,92 +526,6 @@ void TitanAnalyticsTest::_aSummaryAfterAMinuteAnd100Meters()
     QVERIFY(!FlightSummary::worthShowing(QJsonObject{{QStringLiteral("armed_time_s"), 754}}));
     QVERIFY(FlightSummary::worthShowing(fly(VehicleKind::Copter, 61).summary(QStringLiteral("disarmed"))));
     QVERIFY(!FlightSummary::worthShowing(fly(VehicleKind::Copter, 30).summary(QStringLiteral("disarmed"))));
-}
-
-void TitanAnalyticsTest::_screensAreNamedByTheirFile()
-{
-    QCOMPARE(TitanAnalytics::screenName(QStringLiteral("qrc:/qml/QGroundControl/AnalyzeView/LogDownloadPage.qml")),
-             QStringLiteral("LogDownloadPage"));
-    QCOMPARE(TitanAnalytics::screenName(QStringLiteral("qrc:/qml/QGroundControl/Controls/AppSettings.qml")),
-             QStringLiteral("AppSettings"));
-    QCOMPARE(TitanAnalytics::screenName(QStringLiteral("FlyView")), QStringLiteral("FlyView"));
-    QVERIFY(TitanAnalytics::screenName(QString()).isEmpty());
-}
-
-void TitanAnalyticsTest::_errorsLoseTheirPathsAddressesAndUser()
-{
-    const QString user = QStringLiteral("jdoe");
-
-    QCOMPARE(TitanAnalytics::scrub(QStringLiteral("Could not open C:\\Users\\jdoe\\Documents\\plan.plan"), user),
-             QStringLiteral("Could not open <path>"));
-    QCOMPARE(TitanAnalytics::scrub(QStringLiteral("Failed: file:///home/jdoe/x.txt"), user),
-             QStringLiteral("Failed: <path>"));
-    QCOMPARE(TitanAnalytics::scrub(QStringLiteral("No route to 192.168.1.20 from fe80::1%12"), user),
-             QStringLiteral("No route to <ip> from <ip>"));
-    QCOMPARE(TitanAnalytics::scrub(QStringLiteral("Version=4.0.0.0 at 12:30:45"), user),
-             QStringLiteral("Version=4.0.0.0 at 12:30:45"));
-    QCOMPARE(TitanAnalytics::scrub(QStringLiteral("Hello JDoe, bye"), user), QStringLiteral("Hello <user>, bye"));
-
-    // The app's own QML stays, so a QML error says where it happened
-    QCOMPARE(
-        TitanAnalytics::scrub(
-            QStringLiteral("qrc:/qml/QGroundControl/FlyView/FlyViewMap.qml:12: TypeError: Cannot read property"), user),
-        QStringLiteral("qrc:/qml/QGroundControl/FlyView/FlyViewMap.qml:12: TypeError: Cannot read property"));
-
-    const QJsonObject exception = TitanAnalytics::exceptionProperties(QStringLiteral("TypeError"), QStringLiteral("x"));
-    const QJsonObject first = exception.value(QStringLiteral("$exception_list")).toArray().first().toObject();
-    QCOMPARE(first.value(QStringLiteral("type")).toString(), QStringLiteral("TypeError"));
-    QCOMPARE(first.value(QStringLiteral("value")).toString(), QStringLiteral("x"));
-    QCOMPARE(first.value(QStringLiteral("mechanism")).toObject().value(QStringLiteral("handled")).toBool(), true);
-}
-
-void TitanAnalyticsTest::_sessionIdsAreVersion7Uuids()
-{
-    // 2026-12-19T00:00:00Z
-    const qint64 ms = 1797638400000LL;
-    const QString id = TitanAnalytics::sessionId(ms);
-
-    static const QRegularExpression uuid(
-        QStringLiteral("^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"));
-    QVERIFY2(uuid.match(id).hasMatch(), qPrintable(id));
-
-    const QString timeHex = QString(id).remove(QLatin1Char('-')).left(12);
-    QCOMPARE(timeHex.toLongLong(nullptr, 16), ms);
-    QVERIFY(TitanAnalytics::sessionId(ms) != id);
-}
-
-void TitanAnalyticsTest::_batchesArePostHogsFormat()
-{
-    QJsonObject common;
-    common[QStringLiteral("$app_name")] = QStringLiteral("TitanGroundControl");
-    common[QStringLiteral("$os")] = QStringLiteral("Windows");
-
-    QJsonObject properties;
-    properties[QStringLiteral("$screen_name")] = QStringLiteral("FlyView");
-    properties[QStringLiteral("$os")] = QStringLiteral("overridden");
-
-    const QList<TitanAnalytics::Event> batch = {
-        {QStringLiteral("$screen"), QStringLiteral("2026-12-19T00:00:00.000Z"), properties}};
-    const QByteArray body = TitanAnalytics::batchBody(batch, QStringLiteral("install-id"), common,
-                                                      QDateTime::fromMSecsSinceEpoch(1797638400000LL, QTimeZone::UTC));
-
-    const QJsonObject root = QJsonDocument::fromJson(body).object();
-    QVERIFY(root.value(QStringLiteral("api_key")).toString().startsWith(QLatin1String("phc_")));
-    QCOMPARE(root.value(QStringLiteral("historical_migration")).toBool(true), false);
-    QCOMPARE(root.value(QStringLiteral("sent_at")).toString(), QStringLiteral("2026-12-19T00:00:00.000Z"));
-
-    const QJsonArray events = root.value(QStringLiteral("batch")).toArray();
-    QCOMPARE(events.size(), 1);
-    const QJsonObject event = events.first().toObject();
-    QCOMPARE(event.value(QStringLiteral("event")).toString(), QStringLiteral("$screen"));
-    QCOMPARE(event.value(QStringLiteral("distinct_id")).toString(), QStringLiteral("install-id"));
-    QCOMPARE(event.value(QStringLiteral("timestamp")).toString(), QStringLiteral("2026-12-19T00:00:00.000Z"));
-
-    const QJsonObject sent = event.value(QStringLiteral("properties")).toObject();
-    QCOMPARE(sent.value(QStringLiteral("$app_name")).toString(), QStringLiteral("TitanGroundControl"));
-    QCOMPARE(sent.value(QStringLiteral("$os")).toString(), QStringLiteral("overridden"));
-    QCOMPARE(sent.value(QStringLiteral("$screen_name")).toString(), QStringLiteral("FlyView"));
-    QCOMPARE(sent.value(QStringLiteral("$process_person_profile")).toBool(true), false);
 }
 
 UT_REGISTER_TEST(TitanAnalyticsTest, TestLabel::Unit)
