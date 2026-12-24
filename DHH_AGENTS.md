@@ -352,6 +352,11 @@ Hành vi của updater trong bản DHH:
 - Các máy đã cài bản cũ (updater còn trỏ Titan) phải cài tay một lần.
 - Icon taskbar Windows: sau khi cài, icon có thể vẫn là icon cũ dù exe đã chứa icon DHH (đã gặp lúc kiểm thật). Làm mới cache icon bằng `ie4uinit.exe -show`, sau đó icon đúng. Bộ cài từ v2.0.3 gọi `SHChangeNotify` sau khi cài (`cmake/install/CPack/CreateCPackNSIS.cmake`); chưa kiểm hiệu quả trên taskbar thật.
 
+Cảnh báo Dependabot:
+
+- Đã đóng với lý do `not_used`, vì lúc đóng không sửa được bằng nâng gói: các gói đóng kèm trong `npm` ở `tools/release/package-lock.json` (các cảnh báo đóng ngày 2026-12-16; #166 promzard và #168 postcss-selector-parser đóng ngày 2026-12-24), do DHH không chạy `tools/release`; #167 pillow ở `tools/uv.lock` (đóng ngày 2026-12-24), do chỉ `tools/terrain` và test của nó dùng Pillow, không chỗ nào gọi `ImageMath`, và workflow DHH chỉ cài nhóm `scripts`.
+- Xem lại, mở lại nếu cần, khi: DHH bắt đầu chạy `tools/release`; `npm` đóng kèm bản đã vá của các gói đó; mã bắt đầu gọi `ImageMath`; hoặc Pillow có bản vá (khi đó nâng `tools/uv.lock` như mục 13 của `CHANGES.md`).
+
 Rủi ro còn lại (09 nêu):
 
 - Qt (aqtinstall) và Maven/Gradle tải về trong workflow không khóa hash.
