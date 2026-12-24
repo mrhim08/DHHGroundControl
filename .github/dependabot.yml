@@ -9,7 +9,8 @@ updates:
     commit-message:
       prefix: "ci"
       include: "scope"
-    open-pull-requests-limit: 10
+    # DHH: 0 turns version update PRs off. Pins come with the Titan sync; DHH's own are checked before each release.
+    open-pull-requests-limit: 0
     labels: ["dependencies"]
     groups:
       github-actions:

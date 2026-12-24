@@ -197,3 +197,13 @@ Chỉ đổi tài liệu cho agent, không đổi app; không gắn với bản 
 - `CLAUDE.md` của Titan chỉ nạp `AGENTS.md` và `TITAN_AGENTS.md`, nên agent mở repo này phải tự tìm mới thấy quy tắc của DHH, kể cả quy tắc không gửi thống kê. Đoạn mới trỏ tới `DHH_AGENTS.md`, nêu những phần file đó thắng và nhắc quy tắc không gửi thống kê.
 - Không nạp cả file bằng `@`, vì `DHH_AGENTS.md` dài và sẽ chiếm ngữ cảnh ở mọi phiên.
 - `CLAUDE.md` nằm trong "Danh sách móc" của `DHH_AGENTS.md` (155 lên 156 file).
+
+## 19. Dependabot không tự mở PR nâng action
+
+Chỉ đổi cấu hình repo và tài liệu, không đổi app; không gắn với bản phát hành nào.
+
+- `.github/dependabot.yml`: `open-pull-requests-limit` từ 10 thành 0. File này chỉ theo dõi GitHub Actions; tài liệu GitHub ghi đặt 0 là cách tắt PR nâng phiên bản. Cảnh báo lỗ hổng (Dependabot alerts) là tính năng riêng, vẫn bật.
+- Lý do: phần lớn thay đổi trong các PR đó nằm ở workflow của Titan và upstream, vốn nhận qua sync; gộp thì dễ xung đột ở lần sync sau. PR #15 (đóng ngày 2026-12-24, không gộp) chạm 12 file, chỉ `dhh-dev.yml` và `dhh-release.yml` là của DHH.
+- Đổi lại: không còn gì nhắc khi action của hai workflow đó có bản mới, vì GitHub cũng không cảnh báo lỗ hổng cho action ghim theo SHA. Vì vậy "Cách chạy workflow `DHH_Release`" trong `DHH_AGENTS.md` có thêm bước kiểm các action này trước mỗi bản phát hành.
+- `.github/dependabot.yml` nằm trong "Danh sách móc" của `DHH_AGENTS.md` (156 lên 157 file).
+- Chưa kiểm: Dependabot có ngừng mở PR thật hay không; chỉ thấy được sau khi thay đổi vào `master` và qua vài lịch chạy hằng tuần.
