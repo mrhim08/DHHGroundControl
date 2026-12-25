@@ -207,3 +207,11 @@ Chỉ đổi cấu hình repo và tài liệu, không đổi app; không gắn v
 - Đổi lại: không còn gì nhắc khi action của hai workflow đó có bản mới, vì GitHub cũng không cảnh báo lỗ hổng cho action ghim theo SHA. Vì vậy "Cách chạy workflow `DHH_Release`" trong `DHH_AGENTS.md` có thêm bước kiểm các action này trước mỗi bản phát hành.
 - `.github/dependabot.yml` nằm trong "Danh sách móc" của `DHH_AGENTS.md` (156 lên 157 file).
 - Chưa kiểm: Dependabot có ngừng mở PR thật hay không; chỉ thấy được sau khi thay đổi vào `master` và qua vài lịch chạy hằng tuần.
+
+## 20. Action tạo bản `dev` chạy trên Node 24
+
+Chỉ đổi workflow của bản `dev` và tài liệu, không đổi app; không gắn với bản phát hành nào.
+
+- `.github/workflows/dhh-dev.yml`: `softprops/action-gh-release` từ v2.6.2 lên v3.0.6, ghim commit `76df9a0d4`. v2 chạy trên Node 20 mà GitHub đã ngừng; v3 chạy trên Node 24. Các đầu vào workflow đang dùng giữ nguyên tên và ý nghĩa (đã so `action.yml` và mã nguồn của hai bản). `td-dev.yml` và `td-release.yml` của Titan vẫn gọi `@v2`, giữ nguyên.
+- Không lấy v3.1.0, bản mới nhất lúc đó: ra ngày 2026-12-19, chưa đủ 7 ngày chờ như `cooldown` trong `.github/dependabot.yml`, và tác giả đang chuẩn bị v3.1.1 để sửa các lỗi mới có ở v3.1.0.
+- Chưa kiểm lúc ghi: v3.0.6 tạo release thật. `build-only` bỏ qua job phát hành, nên lần `DHH_Dev` phát hành đầu tiên sau thay đổi này mới kiểm được.

@@ -662,9 +662,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release delete dev --yes 2>/dev/null || true
 
-      # The same action the Titan dev workflow uses, pinned to the commit its v2 tag pointed at on 2026-12-18.
+      # The action the Titan dev workflow uses, at v3: the v2 that Titan calls runs on Node 20, which GitHub retired.
       - name: Create Dev Release
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2 # zizmor: ignore[superfluous-actions]
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6 # zizmor: ignore[superfluous-actions]
         with:
           tag_name: dev
           name: Development Build
