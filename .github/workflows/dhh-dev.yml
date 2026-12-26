@@ -74,7 +74,7 @@ jobs:
         run: |
           set -euo pipefail
           described=$(git describe --tags --match 'v[0-9]*') \
-            || { echo "::error::No v* tag is reachable from this commit. Merge master into this branch so the version tags come with it."; exit 1; }
+            || { echo "::error::No v* tag is reachable from this commit. Fast-forward this branch to master so the version tags come with it."; exit 1; }
           if ! [[ "$described" =~ -[0-9]+-g[0-9a-f]+$ ]]; then
             echo "::error::This commit carries the version tag ${described}, so a dev build would look like that release. Push a new commit, then run this workflow again."
             exit 1
@@ -660,27 +660,42 @@ jobs:
       - name: Delete existing dev release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release delete dev --yes 2>/dev/null || true
+        run: |
+          set -euo pipefail
+          if err=$(gh release view dev --repo "$GITHUB_REPOSITORY" 2>&1 > /dev/null); then
+            gh release delete dev --repo "$GITHUB_REPOSITORY" --yes
+          elif [[ "$err" != *"release not found"* ]]; then
+            echo "$err" >&2
+            exit 1
+          fi
 
-      # The action the Titan dev workflow uses, at v3: the v2 that Titan calls runs on Node 20, which GitHub retired.
+      # The gh CLI replaces the action Titan uses, so the release step runs no third-party action (as in dhh-release.yml).
       - name: Create Dev Release
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6 # zizmor: ignore[superfluous-actions]
-        with:
-          tag_name: dev
-          name: Development Build
-          body: |
-            ## Development Build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANGELOG: ${{ steps.changelog.outputs.changelog }}
+          SINCE: ${{ steps.changelog.outputs.since }}
+          BUILD_DATE: ${{ github.event.head_commit.timestamp || steps.changelog.outputs.commit_date }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## Development Build"
+            echo
+            echo 'Latest build from the `development` branch.'
+            echo "**Commit:** ${GITHUB_SHA}"
+            echo "**Date:** ${BUILD_DATE}"
+            echo
+            echo "### Changes ${SINCE}"
+            echo
+            echo "$CHANGELOG"
+          } > release-notes.md
 
-            Latest build from the `development` branch.
-            **Commit:** ${{ github.sha }}
-            **Date:** ${{ github.event.head_commit.timestamp || steps.changelog.outputs.commit_date }}
-
-            ### Changes ${{ steps.changelog.outputs.since }}
-
-            ${{ steps.changelog.outputs.changelog }}
-          draft: false
-          prerelease: true
-          files: |
-            release-assets/DHHGroundControl-installer-AMD64.exe
+          gh release create dev \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --prerelease \
+            --latest=false \
+            --title "Development Build" \
+            --notes-file release-notes.md \
+            release-assets/DHHGroundControl-installer-AMD64.exe \
             release-assets/DHHGroundControl.apk
-          fail_on_unmatched_files: true
