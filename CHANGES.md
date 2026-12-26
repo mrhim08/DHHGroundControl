@@ -214,4 +214,14 @@ Chỉ đổi workflow của bản `dev` và tài liệu, không đổi app; khô
 
 - `.github/workflows/dhh-dev.yml`: `softprops/action-gh-release` từ v2.6.2 lên v3.0.6, ghim commit `76df9a0d4`. v2 chạy trên Node 20 mà GitHub đã ngừng; v3 chạy trên Node 24. Các đầu vào workflow đang dùng giữ nguyên tên và ý nghĩa (đã so `action.yml` và mã nguồn của hai bản). `td-dev.yml` và `td-release.yml` của Titan vẫn gọi `@v2`, giữ nguyên.
 - Không lấy v3.1.0, bản mới nhất lúc đó: ra ngày 2026-12-19, chưa đủ 7 ngày chờ như `cooldown` trong `.github/dependabot.yml`, và tác giả đang chuẩn bị v3.1.1 để sửa các lỗi mới có ở v3.1.0.
-- Chưa kiểm lúc ghi: v3.0.6 tạo release thật. `build-only` bỏ qua job phát hành, nên lần `DHH_Dev` phát hành đầu tiên sau thay đổi này mới kiểm được.
+- Đã kiểm ngày 2026-12-25: run `DHH_Dev` 51703994421, v3.0.6 tạo bản `dev` thật (v2.2.0-15-ge6a40d8d1), cảnh báo Node.js 20 không còn.
+
+## 21. Bản `dev` tạo bằng `gh release create`
+
+Chỉ đổi workflow của bản `dev`, cài đặt kho và tài liệu, không đổi app; không gắn với bản phát hành nào.
+
+- `.github/workflows/dhh-dev.yml`: bước "Create Dev Release" dùng `gh release create` thay `softprops/action-gh-release`, như `dhh-release.yml`, để không còn action đó chạy với quyền ghi repo. Tiêu đề và nội dung release giữ như cũ, kể cả dòng `**Commit:**` mà trình cập nhật trong app đọc.
+- Bước xóa release `dev` cũ không còn nuốt lỗi: chỉ bỏ qua khi `gh release view dev` báo "release not found"; lỗi khác khi đọc hoặc khi xóa thì bước fail.
+- Câu báo lỗi khi không thấy tag phiên bản nay bảo fast-forward nhánh lên `master`, thay vì merge `master` vào nhánh.
+- `TD_Dev` của Titan đã tắt trên GitHub của fork bằng cài đặt kho (2026-12-26), không sửa file `td-dev.yml`. GitHub không liệt kê `td-release.yml` là workflow nên không có gì để tắt. Hai file `td-dev.yml`, `td-release.yml` giữ nguyên.
+- Chưa kiểm lúc ghi: lần `DHH_Dev` phát hành đầu tiên sau thay đổi này mới kiểm được bước tạo release mới.
