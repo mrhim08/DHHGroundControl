@@ -58,24 +58,24 @@ Set it up under **Application Settings → DHH AI** (Claude API key required; Gr
 - **Settings and configuration pages open split-screen** on desktop, so the map or video stays in sight.
 - **Toolbar**: a red **Arm / Disarm** button, buttons for your ArduPilot `FLTMODE1`–`FLTMODE6` modes, a messages icon with an unread badge, and every status indicator.
 - **Telemetry panel** of tiles you set up in place: any value as a number or a bar, with caution and warning levels, kept per vehicle type.
-- **Guided action confirmations** in a centered popup, mouse-wheel zoom anchored at the cursor, and camera controls hidden until you turn them on.
+- **Guided action confirmations** in a centered popup, mouse-wheel zoom anchored at the cursor, frosted glass under the toolbar, the tool strip and the telemetry panel, and camera controls hidden until you turn them on.
 - **Flight summary on disarm** (from v2.2.0): after a flight of at least a minute and 100 m, a dialog shows its times, distances, speeds, battery, modes and alerts. It is computed on the device, not saved or sent. On by default; turn it off with "Show a Flight Summary on Disarm" in Fly View settings.
 - **Swarms connect quietly**: no dialog to dismiss for each vehicle after the first.
 
 ### Video
 
-- **Picture-in-picture** you can drag, resize, swap into the main view or hide.
+- **Picture-in-picture** with rounded corners and a drop shadow that you can drag, resize, swap into the main view or hide.
 - **Aspect ratio** setting, and **USB cameras** that join the source list while the app runs.
 - **USB cameras and capture cards on Android** through the app's own driver.
 
 ### 3D map
 
-- **Mission Planner's 3D map**: satellite terrain with real elevation, the vehicle model with heading lines and trail, the mission and ADS-B traffic, with chase, FPV or free-look cameras. It reads the 2D map's tile cache, so cached tiles work offline.
+- **Mission Planner's 3D map**: satellite terrain with real elevation, the vehicle model with heading lines and trail, the mission, the fence's exclusion zones as red walls, rally points and ADS-B traffic, with chase, FPV or free-look cameras. It reads the 2D map's tile cache, so cached tiles work offline.
 - **Full screen or split** beside the 2D map, and every connected vehicle drawn on it. Configure it under **Application Settings → 3D Map**.
 
 ### HUD
 
-- **A fighter-style head-up display**: flight path marker, pitch ladder, heading, speed and altitude tapes, waypoint, home and wind, battery, and link, GPS, EKF and vibration status.
+- **TitanPlanner's Titan HUD look**: flight path marker, pitch ladder, heading, speed and altitude tapes, waypoint, home, battery, and link, EKF and vibration status.
 - **Over the video** or **as the instrument panel**, over a synthetic horizon.
 
 ### ADS-B traffic
